@@ -1,20 +1,32 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace AuthoDeck;
 
-public sealed record AudiusUser([property: JsonPropertyName("name")] string Name);
+/// <summary>
+/// Text that strangers wrote. Control codes and marks that turn the reading direction are removed, because they could change what a terminal shows.
+/// </summary>
+public sealed class PlainText : JsonConverter<string>
+{
+    public override string? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+        reader.GetString() is { } text ? string.Concat(text.Where(c => !char.IsControl(c) && c is not (>= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069'))) : null;
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
+}
+
+public sealed record AudiusUser([property: JsonPropertyName("name"), JsonConverter(typeof(PlainText))] string Name);
 
 public sealed record AudiusAccess([property: JsonPropertyName("stream")] bool Stream);
 
 public sealed record AudiusTrack(
-    [property: JsonPropertyName("id")] string Id,
-    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("id"), JsonConverter(typeof(PlainText))] string Id,
+    [property: JsonPropertyName("title"), JsonConverter(typeof(PlainText))] string Title,
     [property: JsonPropertyName("user")] AudiusUser User,
     [property: JsonPropertyName("duration")] int Duration,
     [property: JsonPropertyName("bpm")] double? Bpm,
-    [property: JsonPropertyName("musical_key")] string? Key,
-    [property: JsonPropertyName("genre")] string? Genre,
+    [property: JsonPropertyName("musical_key"), JsonConverter(typeof(PlainText))] string? Key,
+    [property: JsonPropertyName("genre"), JsonConverter(typeof(PlainText))] string? Genre,
     [property: JsonPropertyName("access")] AudiusAccess? Access)
 {
     public override string ToString() => $"{User.Name} - {Title}";

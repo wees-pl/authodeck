@@ -66,6 +66,10 @@ Check(Keys.Distance("A minor", "C major") == 0 && Keys.Distance("A minor", "E mi
 Check(Planner.TempoFit(Flat(87, null, false).Grid, Flat(174, null, false).Grid) == (2, 0), "87 and 174 BPM are matched at double tempo");
 Check(Planner.Best(Flat(130, null, false), Flat(93, null, false))!.Overlap == 0, "130 and 93 BPM never overlap");
 
+// Names come from strangers and are printed in the terminal.
+var odd = JsonSerializer.Deserialize<AudiusTrack>("""{"id":"x","title":"Caf\u00e9\u001b[2J\u009b1m\u202e \ud83c\udf19","user":{"name":"A\r\nB\u0007"},"genre":"Te\u001bchno","duration":1}""", web)!;
+Check(odd.ToString() == "AB - Caf\u00e9[2J1m \ud83c\udf19" && odd.Genre == "Techno" && odd.Key is null, "control codes are removed from names");
+
 if (args.Contains("--site"))
 {
     var folder = Directory.CreateDirectory(Path.Combine(docs, "scores")).FullName;
