@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.idea/
+.DS_Store
+node_modules/
+__pycache__/
+choices.jsonl
+art/flx4/dist/
+art/flx4/build/*
+!art/flx4/build/ddj-flx4.blend
+!art/flx4/build/layout.json

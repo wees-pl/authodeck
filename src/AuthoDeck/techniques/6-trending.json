@@ -1,0 +1,29 @@
+[
+  {
+    "id": "new-voice-loop-drop",
+    "name": "Loop of the new voice into its drop",
+    "sources": ["i-need-u--love-struck"],
+    "trusted": true,
+    "style": "build",
+    "base": 2.5,
+    "before": 32,
+    "after": 0,
+    "says": "Two beats of the new voice repeat behind a filter that opens over the old build-up, and then the new track drops. (Creator idea: Love Struck after I Need U.)",
+    "needs": [
+      { "what": "voice", "track": "new", "from": -4, "to": -2, "min": 0.6, "weight": 5 },
+      { "what": "drop", "track": "new", "weight": 6 },
+      { "what": "section", "track": "old", "from": -8, "to": 0, "is": ["buildup"], "weight": 2 },
+      { "what": "key", "track": "new", "max": 1, "weight": 1 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.cfx", "beat": -36, "length": 2, "from": 0.5, "to": 0.1, "say": "Low pass on the new track, so that its loop starts dull." },
+      { "control": "deck2.loop_in", "beat": -32, "length": 0.5, "from": 0, "to": 1, "beats": 2, "ends": -2, "say": "Start the saved loop: 2 beats of the new voice, just before its drop." },
+      { "control": "ch2.fader", "beat": -26, "length": 12, "from": 0, "to": 1, "say": "Bring the loop up behind the filter." },
+      { "control": "ch2.cfx", "beat": -18, "length": 14, "from": 0.1, "to": 0.5, "say": "Open the filter slowly over the old build-up." },
+      { "control": "deck2.loop_out", "beat": -2, "length": 0.5, "from": 0, "to": 1, "say": "Leave the loop on beat 3. The new track runs on into its drop." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Bring the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  }
+]

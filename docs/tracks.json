@@ -1,0 +1,5 @@
+[
+  { "id": "tram", "name": "Night Tram", "genre": "House", "bpm": 124, "key": "A minor", "parts": "bbggvvggbbvvggggbbggvvggbbvvgggg" },
+  { "id": "tide", "name": "Low Tide", "genre": "Techno", "bpm": 126, "key": "E minor", "parts": "bbggggggbbggggggbbggggggbbgggggg" },
+  { "id": "shop", "name": "Corner Shop", "genre": "Hip hop", "bpm": 93, "key": "D minor", "parts": "bbggvvggggvvggggbbggvvggggvvgggg" }
+]

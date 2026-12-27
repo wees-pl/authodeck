@@ -1,0 +1,144 @@
+[
+  {
+    "id": "long-bass-swap",
+    "name": "Long bass swap",
+    "sources": ["blakey-bass-swap"],
+    "trusted": true,
+    "style": "blend",
+    "base": 0,
+    "before": 32,
+    "after": 32,
+    "voiceMoves": [
+      { "control": "ch2.eq_mid", "beat": -37, "length": 2, "from": 0.5, "to": 0.12, "say": "Cut the mids too, so the new voice stays behind the old one." },
+      { "control": "ch1.eq_mid", "beat": -1, "length": 1, "from": 0.5, "to": 0.12, "say": "The old voice steps back..." },
+      { "control": "ch2.eq_mid", "beat": -1, "length": 1, "from": 0.12, "to": 0.5, "say": "...and the new voice takes over." }
+    ],
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": 0, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 16, "from": 0, "to": 1, "say": "Bring the new track up. Only one bassline is playing." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Swap: take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in, in one motion." },
+      { "control": "ch1.fader", "beat": 8, "length": 24, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  },
+  {
+    "id": "bass-swap",
+    "name": "Bass swap",
+    "sources": [],
+    "trusted": true,
+    "style": "blend",
+    "base": 1.5,
+    "before": 16,
+    "after": 16,
+    "voiceMoves": [
+      { "control": "ch2.eq_mid", "beat": -21, "length": 2, "from": 0.5, "to": 0.12, "say": "Cut the mids too, so the new voice stays behind the old one." },
+      { "control": "ch1.eq_mid", "beat": -1, "length": 1, "from": 0.5, "to": 0.12, "say": "The old voice steps back..." },
+      { "control": "ch2.eq_mid", "beat": -1, "length": 1, "from": 0.12, "to": 0.5, "say": "...and the new voice takes over." }
+    ],
+    "needs": [
+      { "what": "bass", "track": "old", "from": -48, "to": 0, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -24, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -16, "length": 8, "from": 0, "to": 1, "say": "Bring the new track up. Only one bassline is playing." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Swap: take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in, in one motion." },
+      { "control": "ch1.fader", "beat": 4, "length": 12, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  },
+  {
+    "id": "quick-swap",
+    "name": "Quick swap",
+    "sources": [],
+    "trusted": true,
+    "style": "cut",
+    "base": 3,
+    "before": 8,
+    "after": 8,
+    "voiceMoves": [
+      { "control": "ch2.eq_mid", "beat": -13, "length": 2, "from": 0.5, "to": 0.12, "say": "Cut the mids too, so the new voice stays behind the old one." },
+      { "control": "ch1.eq_mid", "beat": -1, "length": 1, "from": 0.5, "to": 0.12, "say": "The old voice steps back..." },
+      { "control": "ch2.eq_mid", "beat": -1, "length": 1, "from": 0.12, "to": 0.5, "say": "...and the new voice takes over." }
+    ],
+    "needs": [
+      { "what": "bass", "track": "old", "from": -40, "to": 0, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -16, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -8, "length": 4, "from": 0, "to": 1, "say": "Bring the new track up. Only one bassline is playing." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Swap: take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in, in one motion." },
+      { "control": "ch1.fader", "beat": 2, "length": 6, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  },
+  {
+    "id": "echo-out",
+    "name": "Echo out",
+    "sources": ["a-milli--house-remix", "talibans--first-person-shooter", "blakey-echo-out"],
+    "trusted": true,
+    "style": "cut",
+    "base": 7,
+    "before": 0,
+    "after": 0,
+    "oldStops": -3.75,
+    "says": "The old track leaves in an echo, and the new one starts at its own tempo.",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
+      { "what": "word", "track": "old", "from": -4, "to": -4, "weight": 2 },
+      { "what": "energy", "track": "new", "weight": 0.6 }
+    ],
+    "moves": [
+      { "control": "fx.on", "beat": -8, "length": 0.5, "from": 0, "to": 1, "say": "Switch the echo on for the old track, one bar before the cut." },
+      { "control": "ch1.fader", "beat": -4, "length": 0.25, "from": 1, "to": 0, "say": "Close the fader. The echo rings on through the last bar..." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "fx.on", "beat": 0, "length": 0.5, "from": 0, "to": 1, "say": "...and stops as the new track starts on the first beat, at its own {bpm} BPM." }
+    ]
+  },
+  {
+    "id": "loop-build",
+    "name": "Loop build-up",
+    "sources": ["baby-one-more-time--one-more-time"],
+    "trusted": true,
+    "style": "build",
+    "base": 7.5,
+    "before": 0,
+    "after": 0,
+    "says": "A loop of the old track gets shorter and thinner, and the new one lands on the next beat at its own tempo.",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
+      { "what": "energy", "track": "new", "weight": 1 },
+      { "what": "lift", "track": "new", "weight": 2 }
+    ],
+    "moves": [
+      { "control": "deck1.loop_4beat", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "Catch a loop of 4 beats and let it play twice." },
+      { "control": "ch1.cfx", "beat": -14, "length": 13.5, "from": 0.5, "to": 0.95, "say": "Turn the filter up slowly. The bass disappears and the tension grows." },
+      { "control": "deck1.loop_half", "beat": -8, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop to 2 beats." },
+      { "control": "deck1.loop_half", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Halve it again to 1 beat." },
+      { "control": "deck1.loop_half", "beat": -2, "length": 0.5, "from": 0, "to": 1, "say": "Half a beat. Now everyone waits for the drop." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old track and start the new one on the first beat, at its own {bpm} BPM." }
+    ]
+  },
+  {
+    "id": "clean-cut",
+    "name": "Clean cut",
+    "sources": [],
+    "trusted": true,
+    "style": "cut",
+    "base": 8.5,
+    "before": 0,
+    "after": 0,
+    "says": "The old track stops at the end of a phrase, and the new one lands on the next beat at its own tempo.",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
+      { "what": "energy", "track": "new", "weight": 1 }
+    ],
+    "moves": [
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old track and start the new one on the first beat, at its own {bpm} BPM." }
+    ]
+  }
+]

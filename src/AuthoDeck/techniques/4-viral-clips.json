@@ -1,0 +1,79 @@
+[
+  {
+    "id": "loop-brake-drop",
+    "name": "Loop, brake, drop",
+    "sources": ["loop-tighten-brake-drop"],
+    "trusted": true,
+    "style": "build",
+    "base": 7.5,
+    "before": 0,
+    "after": 0,
+    "says": "The old loop gets shorter and thinner, slows to a stop like a record, and after a moment of near silence the new track drops at its own tempo. (Viral clip with 1.4 million views: near silence just before the drop.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -56, "to": -24, "weight": 4 },
+      { "what": "drop", "track": "new", "weight": 5 },
+      { "what": "energy", "track": "new", "weight": 1 }
+    ],
+    "moves": [
+      { "control": "deck1.loop_4beat", "beat": -24, "length": 0.5, "from": 0, "to": 1, "say": "Catch a loop of 4 beats and let it play twice." },
+      { "control": "deck1.loop_half", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop to 2 beats." },
+      { "control": "ch1.cfx", "beat": -16, "length": 8, "from": 0.5, "to": 0.8, "say": "Turn the filter up. The bass disappears." },
+      { "control": "deck1.loop_half", "beat": -12, "length": 0.5, "from": 0, "to": 1, "say": "Halve it again to 1 beat." },
+      { "control": "deck1.play", "beat": -8, "length": 0.5, "from": 0, "to": 1, "beats": 7, "say": "Stop the old record. It slows down for 7 beats, like vinyl." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Near silence. Open the new channel while its deck is still stopped." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader as the new track drops, at its own {bpm} BPM." }
+    ]
+  },
+  {
+    "id": "power-mix",
+    "name": "Two loud tracks, one bass",
+    "sources": ["firestarter--kuliki"],
+    "trusted": true,
+    "style": "build",
+    "base": 3,
+    "before": 32,
+    "after": 16,
+    "says": "Both tracks play at full strength, and only the bass changes hands, just before the drop. (Viral clip with 700 thousand views: Kuliki after Firestarter.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -32, "to": 0, "weight": 2, "is": ["drop", "chorus"] },
+      { "what": "bass", "track": "old", "from": -64, "to": -4, "weight": 4 },
+      { "what": "drop", "track": "new", "weight": 5 },
+      { "what": "genre", "track": "old", "is": ["Techno", "House", "Tech House", "Trance", "Electronic", "Drum & Bass", "Dubstep"], "weight": 1.5 },
+      { "what": "genre", "track": "new", "is": ["Techno", "House", "Tech House", "Trance", "Electronic", "Drum & Bass", "Dubstep"], "weight": 1.5 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.eq_mid", "beat": -37, "length": 2, "from": 0.5, "to": 0.25, "say": "Turn its mids down too." },
+      { "control": "ch2.fader", "beat": -32, "length": 16, "from": 0, "to": 1, "say": "Fade the new track in. All EQs of the old track stay up." },
+      { "control": "ch2.eq_mid", "beat": -12, "length": 4, "from": 0.25, "to": 0.5, "say": "Bring its mids up. Now two loud tracks play at once." },
+      { "control": "ch1.eq_low", "beat": -4, "length": 1, "from": 0.5, "to": 0, "say": "Just before the drop, take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -4, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in, in one motion." },
+      { "control": "ch1.fader", "beat": 4, "length": 12, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  },
+  {
+    "id": "voice-over-classic",
+    "name": "New voice over the old riff",
+    "sources": ["insomnia--bad-habits"],
+    "trusted": true,
+    "style": "blend",
+    "base": 3.5,
+    "before": 32,
+    "after": 16,
+    "says": "The new voice starts over the riff of the old track, and the bass changes hands at the next big part. (Viral clip with 1.4 million views: a pop voice over a club classic.)",
+    "needs": [
+      { "what": "key", "track": "new", "max": 1, "weight": 4 },
+      { "what": "bass", "track": "old", "from": -64, "to": 0, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -32, "to": 16, "max": 0, "weight": 6 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "min": 0.5, "weight": 6 },
+      { "what": "section", "track": "new", "from": 0, "to": 16, "weight": 2, "is": ["chorus", "drop"] }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 4, "from": 0, "to": 1, "say": "Bring the new voice in. The old riff and its bass keep running." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "At the next big part, take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and give the bass to the new track." },
+      { "control": "ch1.fader", "beat": 4, "length": 12, "from": 1, "to": 0, "say": "Fade the riff out." }
+    ]
+  }
+]

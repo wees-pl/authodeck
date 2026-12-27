@@ -1,0 +1,127 @@
+[
+  {
+    "id": "drop-mix",
+    "name": "Drop mix",
+    "sources": ["blakey-drop-mix"],
+    "trusted": true,
+    "style": "cut",
+    "base": 5.5,
+    "before": 0,
+    "after": 0,
+    "says": "The old build-up runs straight into the drop of the new track, with one hard cut. (Shown on the DDJ-FLX4 by DJ Blakey.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -16, "to": 0, "weight": 4, "is": ["buildup"] },
+      { "what": "word", "track": "old", "weight": 2 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.fader", "beat": -8, "length": 2, "from": 0, "to": 1, "say": "Open the new channel while its deck stands still at the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old build-up and start the new drop, at its own {bpm} BPM." }
+    ]
+  },
+  {
+    "id": "effect-build-drop",
+    "name": "Effect build-up into the drop",
+    "sources": ["blakey-drop-mix"],
+    "trusted": true,
+    "style": "build",
+    "base": 6,
+    "before": 0,
+    "after": 0,
+    "start": { "fx.depth": 0 },
+    "says": "Reverb and filter grow over the old build-up, and everything opens up at once on the new drop. (Shown on the DDJ-FLX4 by DJ Blakey.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -16, "to": 0, "weight": 3, "is": ["buildup"] },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "fx.select", "beat": -20, "length": 0.5, "from": 0, "to": 1, "say": "Choose the reverb." },
+      { "control": "fx.on", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "Reverb on for the old track." },
+      { "control": "fx.depth", "beat": -16, "length": 15, "from": 0, "to": 0.8, "say": "One hand raises the reverb..." },
+      { "control": "ch1.cfx", "beat": -16, "length": 15, "from": 0.5, "to": 0.85, "say": "...and the other turns the filter up." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old track. The new one drops at its own {bpm} BPM." },
+      { "control": "fx.on", "beat": 0, "length": 0.5, "from": 0, "to": 1, "say": "Reverb off, exactly on the drop." },
+      { "control": "ch1.cfx", "beat": 1, "length": 1, "from": 0.85, "to": 0.5, "say": "Filter back to the middle." },
+      { "control": "fx.select", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Back to the echo." }
+    ]
+  },
+  {
+    "id": "echo-filter-exit",
+    "name": "Echo and filter out",
+    "sources": ["movin-to-the-sun--fired-up"],
+    "trusted": true,
+    "style": "blend",
+    "base": 2,
+    "before": 32,
+    "after": 28,
+    "says": "After the bass swap the old track gets darker and leaves in its own echo. (Shown on the DDJ-FLX4 by DJ Blakey: Fired Up! after Movin' To The Sun.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": 0, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 24, "from": 0, "to": 1, "say": "Bring the new track up slowly." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Swap: take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in." },
+      { "control": "fx.on", "beat": 12, "length": 0.5, "from": 0, "to": 1, "say": "Echo on for the old track." },
+      { "control": "ch1.cfx", "beat": 12, "length": 14, "from": 0.5, "to": 0.15, "say": "Turn the filter left. The old track gets darker while it echoes." },
+      { "control": "ch1.fader", "beat": 16, "length": 11, "from": 1, "to": 0, "say": "Close its fader under the echo." },
+      { "control": "fx.on", "beat": 32, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "tempo-ride",
+    "name": "Tempo ride",
+    "sources": ["fired-up--in-australia", "hypa--weird"],
+    "trusted": true,
+    "style": "blend",
+    "base": 1.5,
+    "before": 32,
+    "after": 32,
+    "ride": true,
+    "says": "Both tempos move together to the speed of the new track during the blend, so slowly that nobody notices. (Shown on the DDJ-FLX4 by DJ Blakey: In Australia after Fired Up!)",
+    "needs": [
+      { "what": "tempo", "track": "new", "min": 0.02, "weight": 4 },
+      { "what": "bass", "track": "old", "from": -64, "to": 0, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 16, "from": 0, "to": 1, "say": "Bring the new track up." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Swap: take the old bass out..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...and bring the new bass in." },
+      { "control": "ch1.fader", "beat": 16, "length": 16, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  },
+  {
+    "id": "double-drop",
+    "name": "Double drop",
+    "sources": ["get-dangerous--flutters", "weird--drop-it-low"],
+    "trusted": true,
+    "style": "build",
+    "base": 4,
+    "before": 32,
+    "after": 72,
+    "says": "Both tracks drop together and take turns with the bass every 32 beats. (Shown on the DDJ-FLX4 by DJ Blakey: Flutters with Get Dangerous.)",
+    "needs": [
+      { "what": "drop", "track": "old", "weight": 6 },
+      { "what": "drop", "track": "new", "weight": 6 },
+      { "what": "section", "track": "old", "from": -8, "to": 0, "weight": 0.5, "is": ["buildup", "break"] },
+      { "what": "section", "track": "old", "from": 0, "to": 64, "weight": 3, "is": ["drop", "chorus"] },
+      { "what": "section", "track": "new", "from": 0, "to": 96, "weight": 4, "is": ["drop", "chorus"] },
+      { "what": "bass", "track": "old", "from": 0, "to": 64, "weight": 3 },
+      { "what": "key", "track": "new", "max": 1, "weight": 2 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -16, "length": 14, "from": 0, "to": 1, "say": "Bring the new build-up in next to the old one." },
+      { "control": "ch1.eq_low", "beat": -2, "length": 1, "from": 0.5, "to": 0, "say": "Old bass out just before the drop." },
+      { "control": "ch2.eq_low", "beat": -0.5, "length": 0.5, "from": 0, "to": 0.5, "say": "Both tracks drop, and the new one has the bass." },
+      { "control": "ch2.eq_low", "beat": 31.5, "length": 0.5, "from": 0.5, "to": 0, "say": "Give the bass back to the old track..." },
+      { "control": "ch1.eq_low", "beat": 31.5, "length": 0.5, "from": 0, "to": 0.5, "say": "...for 32 beats." },
+      { "control": "ch1.eq_low", "beat": 63.5, "length": 0.5, "from": 0.5, "to": 0, "say": "Then the new track takes it..." },
+      { "control": "ch2.eq_low", "beat": 63.5, "length": 0.5, "from": 0, "to": 0.5, "say": "...for good." },
+      { "control": "ch1.fader", "beat": 64, "length": 8, "from": 1, "to": 0, "say": "Fade the old track out." }
+    ]
+  }
+]

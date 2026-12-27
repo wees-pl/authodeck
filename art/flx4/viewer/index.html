@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DDJ-FLX4 in 3D</title>
+<meta name="claude:search" content="An interactive 3D model of the Pioneer DDJ-FLX4 DJ controller. Orbit around the deck, turn its knobs, slide its faders, spin the jog wheels, press the pads, and watch sample DJ moves such as a bass swap or a baby scratch played on the real controls. Black deck with orange lights on a grey studio ground.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9d9d7,#3a3a3b);--ink:light-dark(#161616,#f3f3f1);--soft:light-dark(#4b4b49,#c4c4c1);--panel:light-dark(#ececea,#2a2a2b);--line:light-dark(#b4b4b1,#5a5a5b);--on:#ff8a2a;--blue:light-dark(#0074ad,#5cccff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;height:100vh;height:100svh;min-height:560px}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+h1{font-size:clamp(28px,3.4vw,44px);font-stretch:118%;font-weight:750;line-height:1.05;margin:0}
+header{padding:20px 24px 12px}
+header p{margin:6px 0 0;color:var(--soft);}
+footer{padding:12px 24px 18px}
+#views{display:flex;flex-wrap:wrap;gap:8px}
+#say{font-size:20px;line-height:1.3;font-weight:600;margin:0;min-height:2.6em;display:flex;align-items:center}
+#say.idle{font-weight:400;font-size:16px;color:var(--soft)}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--soft)}
+#load progress{width:220px;accent-color:var(--on)}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+aside{background:var(--panel);padding:22px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:26px}
+aside section{display:grid;gap:10px}
+h2{font-size:17px;font-weight:700;margin:0}
+aside p{margin:0;color:var(--soft)}
+#moves{display:grid;gap:8px}
+#moves button{text-align:left;display:flex;justify-content:space-between;align-items:center;background:none}
+#moves button::after{content:"Play";color:var(--soft);font-size:14px}
+#moves button[aria-pressed=true]{background:var(--on);color:#161616;border-color:var(--on)}
+#moves button[aria-pressed=true]::after{content:"Stop";color:#161616}
+select{width:100%}
+#name{font-size:24px;font-weight:700;line-height:1.15;color:var(--ink)}
+#row{display:flex;gap:12px;align-items:center;min-height:44px}
+input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--on)}
+output{font-variant-numeric:tabular-nums;font-weight:650;width:4.6ch;text-align:right}
+code{display:block;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--ink);border-top:1px solid var(--line);padding-top:10px}
+label.c{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}label.c input{width:20px;height:20px;accent-color:var(--on)}
+[hidden]{display:none!important}
+@media(max-width:900px){main{display:block;height:auto}#stage{height:44svh;min-height:250px}header{padding:14px 16px 6px}footer{padding:6px 16px 14px}#views{flex-wrap:nowrap;overflow-x:auto}#views button{flex:none}#say{font-size:17px;min-height:4em}aside{padding:20px 16px 32px}}
+</style></head><body>
+<main>
+<div id="left">
+  <header><h1>DDJ-FLX4 in 3D</h1></header>
+  <div id="stage">
+    <canvas id="gl" tabindex="0" aria-label="3D model of the DDJ-FLX4 controller"></canvas>
+    <div id="load"><p id="loadt">Loading the deck</p><progress id="bar" max="1" value="0"></progress></div>
+  </div>
+  <footer><p id="say" class="idle" aria-live="polite">Drag a control to move it. Drag the space around the deck to look around.</p><div id="views"></div></footer>
+</div>
+<aside>
+  <section><h2>Watch a move</h2><div id="moves"></div></section>
+  <section><h2>Control</h2><select id="pick" aria-label="Choose a control"></select>
+    <p id="help"></p>
+    <div id="row"><input id="val" type="range" min="0" max="1" step="0.01" aria-label="Value"><output id="num"></output><button id="press">Press</button></div>
+    <code id="code"></code></section>
+  <section><h2>Show</h2>
+    <div><label class="c"><input type="checkbox" id="apart">Lift every part off the deck</label>
+    <label class="c"><input type="checkbox" id="tape">Tape marks on the jog wheels</label></div></section>
+</aside>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="./app.js"></script>
+</body></html>

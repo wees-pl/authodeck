@@ -1,0 +1,265 @@
+[
+  {
+    "id": "low-pass-exit",
+    "name": "Low pass exit",
+    "sources": ["lovin-on-me--sensational", "beginner-low-pass-blend", "fukumean--rich-baby-daddy"],
+    "trusted": true,
+    "style": "blend",
+    "base": 3.5,
+    "before": 16,
+    "after": 20,
+    "says": "The old track sinks away under a low pass filter. (Creator idea: Sensational after Lovin On Me.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -16, "to": 0, "weight": 1, "is": ["chorus", "drop"] },
+      { "what": "section", "track": "new", "from": -16, "to": 0, "weight": 1, "is": ["intro"] },
+      { "what": "bass", "track": "old", "from": -48, "to": 0, "weight": 4 },
+      { "what": "genre", "track": "old", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 },
+      { "what": "genre", "track": "new", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -24, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -16, "length": 8, "from": 0, "to": 1, "say": "Bring the new intro up under the last lines." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 1, "from": 0.5, "to": 0, "say": "Switch the bass over..." },
+      { "control": "ch2.eq_low", "beat": -1, "length": 1, "from": 0, "to": 0.5, "say": "...to the new track." },
+      { "control": "ch1.cfx", "beat": 4, "length": 12, "from": 0.5, "to": 0.1, "say": "Turn the filter left. The old track sinks away, as if it played in the next room." },
+      { "control": "ch1.fader", "beat": 12, "length": 8, "from": 1, "to": 0, "say": "Fade it out while it is dull." }
+    ]
+  },
+  {
+    "id": "intro-under-chorus",
+    "name": "Intro under the chorus",
+    "sources": ["body--next-episode"],
+    "trusted": true,
+    "style": "blend",
+    "base": 3.5,
+    "before": 16,
+    "after": 0,
+    "says": "The new intro runs under the end of the chorus. (Creator idea: The Next Episode after Body.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -16, "to": 0, "weight": 2, "is": ["chorus", "drop"] },
+      { "what": "section", "track": "new", "from": -16, "to": 0, "weight": 1, "is": ["intro"] },
+      { "what": "bass", "track": "old", "from": -48, "to": 0, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -16, "to": 0, "min": 0.4, "weight": 3 },
+      { "what": "voice", "track": "new", "from": -16, "to": 0, "max": 0, "weight": 3 },
+      { "what": "energy", "track": "new", "weight": 1 },
+      { "what": "genre", "track": "old", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 },
+      { "what": "genre", "track": "new", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -24, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -16, "length": 8, "from": 0, "to": 1, "say": "Blend the new intro in under the last 16 beats of the chorus." },
+      { "control": "fx.on", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Echo on for the old song." },
+      { "control": "ch1.eq_low", "beat": -1, "length": 0.75, "from": 0.5, "to": 0, "say": "Old bass out..." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "...new bass in." },
+      { "control": "ch1.fader", "beat": -1, "length": 1, "from": 1, "to": 0, "say": "Out as the chorus ends. The last word rings on." },
+      { "control": "fx.on", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "voice-over-new-beat",
+    "name": "Old voice over the new beat",
+    "sources": ["first-person-shooter--fukumean", "dont-stop--got-to-be-real"],
+    "trusted": true,
+    "style": "blend",
+    "base": 3.5,
+    "before": 32,
+    "after": 0,
+    "says": "The old voice stays for a while over the new beat. (Creator idea: fukumean after First Person Shooter.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -32, "to": 0, "weight": 1, "is": ["verse", "chorus"] },
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -32, "to": 0, "min": 0.4, "weight": 5 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0, "weight": 5 },
+      { "what": "genre", "track": "old", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 },
+      { "what": "genre", "track": "new", "is": ["Hip-Hop/Rap", "R&B/Soul", "Pop", "Latin", "Reggae", "Dancehall", "Trap"], "weight": 0.75 }
+    ],
+    "moves": [
+      { "control": "ch1.eq_low", "beat": -32.5, "length": 0.5, "from": 0.5, "to": 0, "say": "Take the old bass out. The voice stays." },
+      { "control": "ch2.fader", "beat": -32.5, "length": 0.5, "from": 0, "to": 1, "say": "The new beat comes in at full level under the old voice." },
+      { "control": "fx.on", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Echo on, one bar before the new voice." },
+      { "control": "ch1.fader", "beat": -1, "length": 1, "from": 1, "to": 0, "say": "Fader down. The last word rings on." },
+      { "control": "fx.on", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "slam-and-echo",
+    "name": "Slam in, echo out",
+    "sources": ["low--sexy-chick"],
+    "trusted": true,
+    "style": "cut",
+    "base": 3.5,
+    "before": 0,
+    "after": 26,
+    "says": "The new track comes in at full level, and the old one stays on top without its bass. (Creator idea: Sexy Chick after Low.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
+      { "what": "energy", "track": "new", "weight": 1 },
+      { "what": "voice", "track": "new", "from": 0, "to": 24, "max": 0, "weight": 3 }
+    ],
+    "moves": [
+      { "control": "ch1.eq_low", "beat": -6, "length": 4, "from": 0.5, "to": 0, "say": "Take the bass out of the old track." },
+      { "control": "ch2.fader", "beat": -0.5, "length": 0.5, "from": 0, "to": 1, "say": "Bring the new track in at full level, straight away." },
+      { "control": "fx.on", "beat": 22, "length": 0.5, "from": 0, "to": 1, "say": "Echo on for the old track." },
+      { "control": "ch1.fader", "beat": 24, "length": 1, "from": 1, "to": 0, "say": "Close its fader and let the echo ring." },
+      { "control": "fx.on", "beat": 28, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "high-pass-hard-swap",
+    "name": "High pass, hard swap",
+    "sources": ["three-bass-swaps", "fred-again-high-pass-exit"],
+    "trusted": true,
+    "style": "blend",
+    "base": 2.5,
+    "before": 16,
+    "after": 16,
+    "says": "The old track gets thinner, and then the bass changes hands in one hit. (Creator idea: three ways to swap the bass.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -48, "to": -8, "weight": 4 },
+      { "what": "genre", "track": "old", "is": ["Techno", "House", "Tech House", "Deep House", "Trance", "Electronic", "Pop"], "weight": 0.75 },
+      { "what": "genre", "track": "new", "is": ["Techno", "House", "Tech House", "Deep House", "Trance", "Electronic", "Pop"], "weight": 0.75 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -24, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -16, "length": 8, "from": 0, "to": 1, "say": "Bring the new track up. Only one bassline is playing." },
+      { "control": "ch1.cfx", "beat": -8, "length": 8, "from": 0.5, "to": 0.75, "say": "High pass on the old track. The floor gets lighter." },
+      { "control": "ch1.eq_low", "beat": -0.5, "length": 0.5, "from": 0.5, "to": 0, "say": "Old bass out..." },
+      { "control": "ch2.eq_low", "beat": -0.5, "length": 0.5, "from": 0, "to": 0.5, "say": "...new bass in, both hands at once." },
+      { "control": "ch1.fader", "beat": 8, "length": 8, "from": 1, "to": 0, "say": "Fade the thin old track out." }
+    ]
+  },
+  {
+    "id": "long-loop-tighten",
+    "name": "Long loop that tightens",
+    "sources": ["one-more-time--losing-it"],
+    "trusted": true,
+    "style": "build",
+    "base": 3.5,
+    "before": 64,
+    "after": 0,
+    "limit": 6,
+    "says": "Two beats of the old voice loop for a long time and get shorter until the new track drops. (Creator idea: Losing It after One More Time.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -96, "to": -64, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -64, "to": -62, "min": 0.8, "weight": 8 },
+      { "what": "voice", "track": "new", "from": -64, "to": 0, "max": 0, "weight": 8 },
+      { "what": "key", "track": "new", "max": 1, "weight": 4 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -72, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "deck1.loop_in", "beat": -64, "length": 0.5, "from": 0, "to": 1, "beats": 2, "say": "Loop 2 beats of the old voice while the new track starts underneath." },
+      { "control": "ch2.fader", "beat": -64, "length": 16, "from": 0, "to": 1, "say": "Bring the new track up slowly." },
+      { "control": "ch1.eq_low", "beat": -56, "length": 8, "from": 0.5, "to": 0, "say": "Take the old bass out." },
+      { "control": "deck1.loop_half", "beat": -48, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop to 1 beat." },
+      { "control": "deck1.loop_half", "beat": -32, "length": 0.5, "from": 0, "to": 1, "say": "Halve it to half a beat." },
+      { "control": "deck1.loop_half", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "A quarter beat. It runs into the drop." },
+      { "control": "ch1.cfx", "beat": -16, "length": 15, "from": 0.5, "to": 0.85, "say": "Turn the filter up, so that the loop gets thinner." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  },
+  {
+    "id": "loop-tighten",
+    "name": "Loop that tightens",
+    "sources": ["one-more-time--losing-it", "baby-one-more-time--one-more-time"],
+    "trusted": true,
+    "style": "build",
+    "base": 3.5,
+    "before": 32,
+    "after": 0,
+    "says": "The last words of the old track loop for 16 beats and get shorter until the new track drops. (The short version of Losing It after One More Time.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": -24, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -16, "to": -14, "min": 0.6, "weight": 5 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0, "weight": 4 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 16, "from": 0, "to": 1, "say": "Bring the new track up under the old one." },
+      { "control": "ch1.eq_low", "beat": -20, "length": 4, "from": 0.5, "to": 0, "say": "Take the old bass out." },
+      { "control": "deck1.loop_in", "beat": -16, "length": 0.5, "from": 0, "to": 1, "beats": 2, "say": "Loop 2 beats of the old voice." },
+      { "control": "deck1.loop_half", "beat": -8, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop to 1 beat." },
+      { "control": "ch1.cfx", "beat": -8, "length": 7.5, "from": 0.5, "to": 0.85, "say": "Turn the filter up, so that the loop gets thinner." },
+      { "control": "deck1.loop_half", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Half a beat." },
+      { "control": "deck1.loop_half", "beat": -2, "length": 0.5, "from": 0, "to": 1, "say": "A quarter beat. It runs into the drop." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  },
+  {
+    "id": "filter-loop-spinback",
+    "name": "Filter, loop and spinback",
+    "sources": ["s-and-m--barbra-streisand"],
+    "trusted": true,
+    "style": "build",
+    "base": 4,
+    "before": 32,
+    "after": 0,
+    "says": "The voice goes through the filter, into a loop and ends in a spinback. (Creator idea: Barbra Streisand after S&M.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": -36, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -38, "to": -32, "min": 0.5, "weight": 5 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0, "weight": 4 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch1.cfx", "beat": -60, "length": 6, "from": 0.5, "to": 0.15, "say": "Low pass sweep on the old voice." },
+      { "control": "ch1.cfx", "beat": -54, "length": 2, "from": 0.15, "to": 0.5, "say": "And back to the middle." },
+      { "control": "ch1.cfx", "beat": -52, "length": 6, "from": 0.5, "to": 0.85, "say": "Now a high pass sweep." },
+      { "control": "ch1.cfx", "beat": -46, "length": 2, "from": 0.85, "to": 0.5, "say": "Back to the middle." },
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "deck1.loop_in", "beat": -34, "length": 0.5, "from": 0, "to": 1, "beats": 1, "say": "Loop 1 beat of the voice." },
+      { "control": "ch2.fader", "beat": -32, "length": 8, "from": 0, "to": 1, "say": "The new track comes in under the loop." },
+      { "control": "ch1.eq_low", "beat": -32, "length": 8, "from": 0.5, "to": 0, "say": "Take the old bass out." },
+      { "control": "deck1.loop_half", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop." },
+      { "control": "deck1.jog", "beat": -1.5, "length": 1.5, "from": 0, "to": 1, "say": "Spin the loop back into the drop." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  },
+  {
+    "id": "echo-spinback",
+    "name": "Echo and spinback",
+    "sources": ["juice--gypsy-woman", "beginner-low-pass-blend"],
+    "trusted": true,
+    "style": "cut",
+    "base": 7,
+    "before": 0,
+    "after": 0,
+    "says": "The old track is spun back into its own echo, and the new one starts at its own tempo. (Creator idea: Gypsy Woman after Juice.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
+      { "what": "energy", "track": "new", "weight": 1 }
+    ],
+    "moves": [
+      { "control": "fx.on", "beat": -8, "length": 0.5, "from": 0, "to": 1, "say": "Echo on for the old track." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "deck1.jog", "beat": -2, "length": 2, "from": 0, "to": 1, "say": "Spin the record back." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the fader as the new track starts, at its own {bpm} BPM." },
+      { "control": "fx.on", "beat": 0, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "brake-cut",
+    "name": "Vinyl brake",
+    "sources": ["dont-stop--got-to-be-real", "loop-tighten-brake-drop"],
+    "trusted": true,
+    "style": "cut",
+    "base": 7.5,
+    "before": 0,
+    "after": 0,
+    "says": "The old track slows to a stop like a record, and the new one starts at its own tempo. (Creator idea: Got To Be Real after Dont Stop.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -32, "to": -2, "weight": 4 },
+      { "what": "energy", "track": "new", "weight": 1 },
+      { "what": "lift", "track": "new", "weight": 2 }
+    ],
+    "moves": [
+      { "control": "deck1.play", "beat": -2, "length": 0.5, "from": 0, "to": 1, "beats": 2, "say": "Stop the old record. It slows down like vinyl." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck is still stopped." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the fader as the new track starts, at its own {bpm} BPM." }
+    ]
+  }
+]

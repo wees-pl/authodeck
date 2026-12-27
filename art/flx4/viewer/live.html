@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>AuthoDeck live mix</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9d9d7,#3a3a3b);--ink:light-dark(#161616,#f3f3f1);--soft:light-dark(#4b4b49,#c4c4c1);--panel:light-dark(#ececea,#2a2a2b);--line:light-dark(#b4b4b1,#5a5a5b);--on:#ff8a2a;--blue:light-dark(#0074ad,#5cccff);--a:#ff8a2a;--b:light-dark(#0083c4,#35b8ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,sans-serif;overflow:hidden}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100svh}
+header{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:14px 24px 8px}
+header div p{margin:0}.name{font-weight:700;font-size:19px;line-height:1.25;overflow-wrap:anywhere}.meta{color:var(--soft)}
+.r{text-align:right}.d{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:var(--a)}.r .d{background:var(--b)}.off{opacity:.45}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#go{background:var(--on);border-color:var(--on);color:#161616;font-weight:700;min-width:120px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#stage{position:relative;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--ink);font-size:20px;font-weight:600;padding:20px;pointer-events:none}
+#load progress{width:220px;accent-color:var(--on);justify-self:center}
+footer{background:var(--panel);padding:12px 24px 16px;display:grid;gap:8px}
+#row{display:flex;gap:24px;align-items:center;justify-content:space-between;min-height:84px}
+#say{font-size:22px;line-height:1.25;font-weight:700;margin:0}#next{margin:2px 0 0;color:var(--soft)}
+#views{display:flex;gap:8px;flex:none}
+#time{position:relative;height:86px;cursor:pointer;border-radius:7px;touch-action:none}
+#time{overflow:hidden}#time svg{position:absolute;left:0;top:0;height:100%;display:block;will-change:transform}
+#head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;pointer-events:none}
+#mid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto}
+#logb{position:absolute;top:8px;right:16px;z-index:2}
+#log{width:380px;background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+#log h2{margin:0;font-size:17px;line-height:44px;padding:8px 20px}#list{overflow-y:auto;overscroll-behavior:contain;padding:0 10px 14px;position:relative}
+#list h3{margin:14px 10px 4px;font-size:14px;line-height:1.35}#list h3:first-child{margin-top:4px}
+#list button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:8px;width:100%;text-align:left;background:none;border:0;padding:8px 10px;align-items:start}
+#list button:hover{background:var(--bg)}#list button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#list time{font-variant-numeric:tabular-nums;font-size:14px;line-height:21px}#list button>span{display:grid;gap:6px}
+.act{display:block;font-size:15px;line-height:1.4}.act small{display:block;font-size:13px;line-height:1.4;color:var(--soft)}[aria-current=true] .act small{color:inherit}
+.act i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--line)}.act .c1{background:var(--a)}.act .c2{background:var(--b)}
+#wave{position:relative}#mark{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--ink);opacity:.7;pointer-events:none}
+#tip{position:absolute;bottom:calc(100% + 6px);left:0;z-index:3;width:max-content;max-width:min(380px,100%);background:var(--ink);color:var(--bg);border-radius:7px;padding:9px 13px;display:grid;gap:6px;pointer-events:none}
+#tip b{font-size:13px;font-variant-numeric:tabular-nums}#tip .act small{color:inherit}
+#over{position:relative;height:62px;cursor:pointer}
+#over .t{position:absolute;height:14px;border-radius:3px;color:#fff;font-size:11px;line-height:14px;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+#over .d1{top:28px;background:#b34f00}#over .d2{top:44px;background:#0072ab}
+#over button{position:absolute;top:0;width:44px;height:44px;min-height:0;margin-left:-22px;padding:0;background:none;border:0;display:grid;place-items:start center}
+#over button span{width:22px;height:22px;border-radius:50%;background:var(--panel);border:2px solid var(--ink);font-size:12px;font-weight:700;line-height:18px;text-align:center}
+#over button[aria-current=true] span{background:var(--ink);color:var(--bg)}
+#over i{position:absolute;top:25px;bottom:1px;pointer-events:none;border:1.5px solid var(--ink);border-radius:4px}#over b{position:absolute;top:25px;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+#foot{display:flex;justify-content:space-between;gap:20px;color:var(--soft);font-size:14px}#foot p{margin:0}
+#clock{font-variant-numeric:tabular-nums;flex:none}[hidden]{display:none!important}
+@media(max-width:900px){#log{position:absolute;inset:0;width:auto;z-index:1}#row{flex-wrap:wrap;gap:8px}#views{flex:1 1 100%;overflow-x:auto}#views button{flex:none}#foot{flex-wrap:wrap;gap:4px 16px}header{padding:10px 16px;gap:10px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#go{min-width:80px}footer{padding:10px 16px}#say{font-size:18px}.name{font-size:16px}}
+</style></head><body>
+<main>
+<header><div id="d1"><p class="name"></p><p class="meta"></p></div><button id="go" hidden>Play</button><div id="d2" class="r"><p class="name"></p><p class="meta"></p></div></header>
+<div id="mid"><div id="stage"><canvas id="gl" aria-label="3D DDJ-FLX4 performing the mix"></canvas><div id="load"><p id="loadt">Loading the deck</p><progress id="bar" max="1" value="0"></progress></div></div>
+<aside id="log" aria-label="All actions in the mix" hidden><h2>All actions</h2><div id="list"></div></aside><button id="logb" aria-expanded="false" aria-controls="log" hidden>Show all actions</button></div>
+<footer>
+  <div id="row"><div aria-live="polite"><p id="say"></p><p id="next"></p></div><div id="views"></div></div>
+  <div id="wave"><div id="time" role="slider" tabindex="0" aria-label="Position in the mix" aria-valuemin="0" aria-valuenow="0"><svg id="lanes"></svg><div id="head"></div><div id="mark" hidden></div></div><div id="tip" role="status" hidden></div></div>
+  <div id="over" hidden></div>
+  <div id="foot"><p id="why"></p><p>Solid colour is the bass, pale is the volume.</p><p id="clock"></p></div>
+</footer>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module" src="./live.js"></script>
+</body></html>

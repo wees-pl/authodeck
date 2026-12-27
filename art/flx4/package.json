@@ -1,0 +1,7 @@
+{ "name": "authodeck-flx4", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": {
+    "print": "python3 src/layout.py && python3 src/legends.py && node src/raster.mjs",
+    "model": "python3 src/build.py && cp build/ddj-flx4.glb viewer/",
+    "offline": "node src/standalone.mjs",
+    "check": "node src/moves_check.mjs && node src/look2.mjs d" },
+  "dependencies": { "three": "0.187.0" }, "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.66.1" } }

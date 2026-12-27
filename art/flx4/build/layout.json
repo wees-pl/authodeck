@@ -1,0 +1,2481 @@
+{
+ "name": "DDJ-FLX4",
+ "units": "mm",
+ "size": {
+  "w": 482.0,
+  "d": 267.1,
+  "top": 39.4,
+  "h": 59.2
+ },
+ "K": 0.24616956077630234,
+ "cx": 980,
+ "cy": 562.5,
+ "controls": [
+  {
+   "id": "deck1.loop_in",
+   "node": "deck1_loop_in",
+   "label": "IN",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Sets the loop start at the playhead.",
+   "px": [
+    93,
+    131
+   ],
+   "pos": [
+    -218.352,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    6.647
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck1.loop_out",
+   "node": "deck1_loop_out",
+   "label": "OUT",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Sets the loop end and starts looping.",
+   "px": [
+    197,
+    131
+   ],
+   "pos": [
+    -192.751,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    6.647
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck1.loop_4beat",
+   "node": "deck1_loop_4beat",
+   "label": "4 BEAT/EXIT",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Starts a 4 beat loop, or leaves the loop that is running.",
+   "px": [
+    300,
+    131
+   ],
+   "pos": [
+    -167.395,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    4.431
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.loop_half",
+   "node": "deck1_loop_half",
+   "label": "CUE/LOOP CALL left, 1/2X",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Halves the loop, or calls the previous saved cue.",
+   "px": [
+    403,
+    131
+   ],
+   "pos": [
+    -142.04,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    3.693
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.loop_double",
+   "node": "deck1_loop_double",
+   "label": "CUE/LOOP CALL right, 2X",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Doubles the loop, or calls the next saved cue.",
+   "px": [
+    489,
+    131
+   ],
+   "pos": [
+    -120.869,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    3.693
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.sync",
+   "node": "deck1_sync",
+   "label": "BEAT SYNC",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Matches this track's tempo and beats to the other deck.",
+   "px": [
+    587,
+    131
+   ],
+   "pos": [
+    -96.745,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    5.662
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.jog",
+   "node": "deck1_jog",
+   "label": "Jog wheel",
+   "kind": "jog",
+   "section": "Deck 1",
+   "help": "Touch the top to scratch, turn the side to nudge the beat.",
+   "px": [
+    340,
+    476
+   ],
+   "pos": [
+    -157.549,
+    21.294,
+    39.4
+   ],
+   "radius": 66.0,
+   "height": 13.5,
+   "default": 0,
+   "move": {
+    "type": "spin",
+    "turns": 1
+   }
+  },
+  {
+   "id": "deck1.shift",
+   "node": "deck1_shift",
+   "label": "SHIFT",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Hold for the second function printed in a box.",
+   "px": [
+    93,
+    759
+   ],
+   "pos": [
+    -218.352,
+    -48.372,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    7.139,
+    7.139
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.cue",
+   "node": "deck1_cue",
+   "label": "CUE",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Returns to the cue point. Hold to preview from it.",
+   "px": [
+    93,
+    868
+   ],
+   "pos": [
+    -218.352,
+    -75.205,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    11.078
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck1.play",
+   "node": "deck1_play",
+   "label": "PLAY/PAUSE",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Starts or stops the track.",
+   "px": [
+    93,
+    983
+   ],
+   "pos": [
+    -218.352,
+    -103.514,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    11.078
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "green",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.mode_hotcue",
+   "node": "deck1_mode_hotcue",
+   "label": "HOT CUE",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Pads jump to saved points.",
+   "px": [
+    205.0,
+    821
+   ],
+   "pos": [
+    -190.781,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck1.mode_padfx",
+   "node": "deck1_mode_padfx",
+   "label": "PAD FX 1",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Pads fire effects while held.",
+   "px": [
+    295.2,
+    821
+   ],
+   "pos": [
+    -168.577,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.mode_beatjump",
+   "node": "deck1_mode_beatjump",
+   "label": "BEAT JUMP",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Pads skip by a number of beats.",
+   "px": [
+    385.4,
+    821
+   ],
+   "pos": [
+    -146.372,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.mode_sampler",
+   "node": "deck1_mode_sampler",
+   "label": "SAMPLER",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Pads play samples.",
+   "px": [
+    475.6,
+    821
+   ],
+   "pos": [
+    -124.168,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad1",
+   "node": "deck1_pad1",
+   "label": "Pad 1",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    205.0,
+    914
+   ],
+   "pos": [
+    -190.781,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad2",
+   "node": "deck1_pad2",
+   "label": "Pad 2",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    295.2,
+    914
+   ],
+   "pos": [
+    -168.577,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad3",
+   "node": "deck1_pad3",
+   "label": "Pad 3",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    385.4,
+    914
+   ],
+   "pos": [
+    -146.372,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad4",
+   "node": "deck1_pad4",
+   "label": "Pad 4",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    475.6,
+    914
+   ],
+   "pos": [
+    -124.168,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad5",
+   "node": "deck1_pad5",
+   "label": "Pad 5",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    205.0,
+    1004
+   ],
+   "pos": [
+    -190.781,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad6",
+   "node": "deck1_pad6",
+   "label": "Pad 6",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    295.2,
+    1004
+   ],
+   "pos": [
+    -168.577,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad7",
+   "node": "deck1_pad7",
+   "label": "Pad 7",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    385.4,
+    1004
+   ],
+   "pos": [
+    -146.372,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.pad8",
+   "node": "deck1_pad8",
+   "label": "Pad 8",
+   "kind": "button",
+   "section": "Deck 1",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    475.6,
+    1004
+   ],
+   "pos": [
+    -124.168,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck1.tempo",
+   "node": "deck1_tempo",
+   "label": "TEMPO",
+   "kind": "fader",
+   "section": "Deck 1",
+   "help": "Changes the track speed. Toward you is faster.",
+   "px": [
+    587,
+    881
+   ],
+   "pos": [
+    -96.745,
+    -78.405,
+    39.4
+   ],
+   "style": "tempo",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "slide",
+    "axis": "y",
+    "mm": [
+     30.033,
+     -30.033
+    ]
+   }
+  },
+  {
+   "id": "deck2.loop_in",
+   "node": "deck2_loop_in",
+   "label": "IN",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Sets the loop start at the playhead.",
+   "px": [
+    1372.5,
+    131
+   ],
+   "pos": [
+    96.622,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    6.647
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck2.loop_out",
+   "node": "deck2_loop_out",
+   "label": "OUT",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Sets the loop end and starts looping.",
+   "px": [
+    1476.5,
+    131
+   ],
+   "pos": [
+    122.223,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    6.647
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck2.loop_4beat",
+   "node": "deck2_loop_4beat",
+   "label": "4 BEAT/EXIT",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Starts a 4 beat loop, or leaves the loop that is running.",
+   "px": [
+    1579.5,
+    131
+   ],
+   "pos": [
+    147.579,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    4.431
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.loop_half",
+   "node": "deck2_loop_half",
+   "label": "CUE/LOOP CALL left, 1/2X",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Halves the loop, or calls the previous saved cue.",
+   "px": [
+    1682.5,
+    131
+   ],
+   "pos": [
+    172.934,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    3.693
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.loop_double",
+   "node": "deck2_loop_double",
+   "label": "CUE/LOOP CALL right, 2X",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Doubles the loop, or calls the next saved cue.",
+   "px": [
+    1768.5,
+    131
+   ],
+   "pos": [
+    194.105,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    3.693
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.sync",
+   "node": "deck2_sync",
+   "label": "BEAT SYNC",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Matches this track's tempo and beats to the other deck.",
+   "px": [
+    1866.5,
+    131
+   ],
+   "pos": [
+    218.229,
+    106.222,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    5.662
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.jog",
+   "node": "deck2_jog",
+   "label": "Jog wheel",
+   "kind": "jog",
+   "section": "Deck 2",
+   "help": "Touch the top to scratch, turn the side to nudge the beat.",
+   "px": [
+    1619.5,
+    476
+   ],
+   "pos": [
+    157.425,
+    21.294,
+    39.4
+   ],
+   "radius": 66.0,
+   "height": 13.5,
+   "default": 0,
+   "move": {
+    "type": "spin",
+    "turns": 1
+   }
+  },
+  {
+   "id": "deck2.shift",
+   "node": "deck2_shift",
+   "label": "SHIFT",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Hold for the second function printed in a box.",
+   "px": [
+    1372.5,
+    759
+   ],
+   "pos": [
+    96.622,
+    -48.372,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    7.139,
+    7.139
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.cue",
+   "node": "deck2_cue",
+   "label": "CUE",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Returns to the cue point. Hold to preview from it.",
+   "px": [
+    1372.5,
+    868
+   ],
+   "pos": [
+    96.622,
+    -75.205,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    11.078
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck2.play",
+   "node": "deck2_play",
+   "label": "PLAY/PAUSE",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Starts or stops the track.",
+   "px": [
+    1372.5,
+    983
+   ],
+   "pos": [
+    96.622,
+    -103.514,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    11.078
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "green",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.mode_hotcue",
+   "node": "deck2_mode_hotcue",
+   "label": "HOT CUE",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Pads jump to saved points.",
+   "px": [
+    1484.5,
+    821
+   ],
+   "pos": [
+    124.193,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "deck2.mode_padfx",
+   "node": "deck2_mode_padfx",
+   "label": "PAD FX 1",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Pads fire effects while held.",
+   "px": [
+    1574.7,
+    821
+   ],
+   "pos": [
+    146.397,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.mode_beatjump",
+   "node": "deck2_mode_beatjump",
+   "label": "BEAT JUMP",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Pads skip by a number of beats.",
+   "px": [
+    1664.9,
+    821
+   ],
+   "pos": [
+    168.602,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.mode_sampler",
+   "node": "deck2_mode_sampler",
+   "label": "SAMPLER",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Pads play samples.",
+   "px": [
+    1755.1,
+    821
+   ],
+   "pos": [
+    190.806,
+    -63.635,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    17.232,
+    6.154
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad1",
+   "node": "deck2_pad1",
+   "label": "Pad 1",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1484.5,
+    914
+   ],
+   "pos": [
+    124.193,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad2",
+   "node": "deck2_pad2",
+   "label": "Pad 2",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1574.7,
+    914
+   ],
+   "pos": [
+    146.397,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad3",
+   "node": "deck2_pad3",
+   "label": "Pad 3",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1664.9,
+    914
+   ],
+   "pos": [
+    168.602,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad4",
+   "node": "deck2_pad4",
+   "label": "Pad 4",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1755.1,
+    914
+   ],
+   "pos": [
+    190.806,
+    -86.529,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad5",
+   "node": "deck2_pad5",
+   "label": "Pad 5",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1484.5,
+    1004
+   ],
+   "pos": [
+    124.193,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad6",
+   "node": "deck2_pad6",
+   "label": "Pad 6",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1574.7,
+    1004
+   ],
+   "pos": [
+    146.397,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad7",
+   "node": "deck2_pad7",
+   "label": "Pad 7",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1664.9,
+    1004
+   ],
+   "pos": [
+    168.602,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.pad8",
+   "node": "deck2_pad8",
+   "label": "Pad 8",
+   "kind": "button",
+   "section": "Deck 2",
+   "help": "Performance pad. What it does depends on the pad mode.",
+   "px": [
+    1755.1,
+    1004
+   ],
+   "pos": [
+    190.806,
+    -108.684,
+    39.4
+   ],
+   "shape": "pad",
+   "size": [
+    18.217,
+    18.217
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.8
+   },
+   "led": "orange",
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "deck2.tempo",
+   "node": "deck2_tempo",
+   "label": "TEMPO",
+   "kind": "fader",
+   "section": "Deck 2",
+   "help": "Changes the track speed. Toward you is faster.",
+   "px": [
+    1866.5,
+    881
+   ],
+   "pos": [
+    218.229,
+    -78.405,
+    39.4
+   ],
+   "style": "tempo",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "slide",
+    "axis": "y",
+    "mm": [
+     30.033,
+     -30.033
+    ]
+   }
+  },
+  {
+   "id": "ch1.trim",
+   "node": "ch1_trim",
+   "label": "TRIM",
+   "kind": "knob",
+   "section": "Channel 1",
+   "help": "Sets the input gain before the EQ.",
+   "px": [
+    898.5,
+    175
+   ],
+   "pos": [
+    -20.063,
+    95.391,
+    39.4
+   ],
+   "style": "small",
+   "default": 0.5,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch1.eq_hi",
+   "node": "ch1_eq_hi",
+   "label": "HI",
+   "kind": "knob",
+   "section": "Channel 1",
+   "help": "Cuts or boosts the highs.",
+   "px": [
+    898.5,
+    274
+   ],
+   "pos": [
+    -20.063,
+    71.02,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch1.eq_mid",
+   "node": "ch1_eq_mid",
+   "label": "MID",
+   "kind": "knob",
+   "section": "Channel 1",
+   "help": "Cuts or boosts the mids.",
+   "px": [
+    898.5,
+    374
+   ],
+   "pos": [
+    -20.063,
+    46.403,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch1.eq_low",
+   "node": "ch1_eq_low",
+   "label": "LOW",
+   "kind": "knob",
+   "section": "Channel 1",
+   "help": "Cuts or boosts the bass.",
+   "px": [
+    898.5,
+    474
+   ],
+   "pos": [
+    -20.063,
+    21.786,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch1.cfx",
+   "node": "ch1_cfx",
+   "label": "CFX",
+   "kind": "knob",
+   "section": "Channel 1",
+   "help": "Filter by default. Left is low pass, right is high pass, centre is off.",
+   "px": [
+    898.5,
+    573
+   ],
+   "pos": [
+    -20.063,
+    -2.585,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch1.cue",
+   "node": "ch1_cue",
+   "label": "Headphone CUE",
+   "kind": "button",
+   "section": "Channel 1",
+   "help": "Sends this channel to the headphones.",
+   "px": [
+    898.5,
+    675
+   ],
+   "pos": [
+    -20.063,
+    -27.694,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.77,
+    6.893
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": true,
+   "default": 0
+  },
+  {
+   "id": "ch1.fader",
+   "node": "ch1_fader",
+   "label": "Channel fader 1",
+   "kind": "fader",
+   "section": "Channel 1",
+   "help": "Channel volume. Up is louder.",
+   "px": [
+    898.5,
+    838
+   ],
+   "pos": [
+    -20.063,
+    -67.82,
+    39.4
+   ],
+   "style": "channel",
+   "default": 1,
+   "move": {
+    "type": "slide",
+    "axis": "y",
+    "mm": [
+     -19.447,
+     19.447
+    ]
+   }
+  },
+  {
+   "id": "ch2.trim",
+   "node": "ch2_trim",
+   "label": "TRIM",
+   "kind": "knob",
+   "section": "Channel 2",
+   "help": "Sets the input gain before the EQ.",
+   "px": [
+    1061,
+    175
+   ],
+   "pos": [
+    19.94,
+    95.391,
+    39.4
+   ],
+   "style": "small",
+   "default": 0.5,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch2.eq_hi",
+   "node": "ch2_eq_hi",
+   "label": "HI",
+   "kind": "knob",
+   "section": "Channel 2",
+   "help": "Cuts or boosts the highs.",
+   "px": [
+    1061,
+    274
+   ],
+   "pos": [
+    19.94,
+    71.02,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch2.eq_mid",
+   "node": "ch2_eq_mid",
+   "label": "MID",
+   "kind": "knob",
+   "section": "Channel 2",
+   "help": "Cuts or boosts the mids.",
+   "px": [
+    1061,
+    374
+   ],
+   "pos": [
+    19.94,
+    46.403,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch2.eq_low",
+   "node": "ch2_eq_low",
+   "label": "LOW",
+   "kind": "knob",
+   "section": "Channel 2",
+   "help": "Cuts or boosts the bass.",
+   "px": [
+    1061,
+    474
+   ],
+   "pos": [
+    19.94,
+    21.786,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch2.cfx",
+   "node": "ch2_cfx",
+   "label": "CFX",
+   "kind": "knob",
+   "section": "Channel 2",
+   "help": "Filter by default. Left is low pass, right is high pass, centre is off.",
+   "px": [
+    1061,
+    573
+   ],
+   "pos": [
+    19.94,
+    -2.585,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": true,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "ch2.cue",
+   "node": "ch2_cue",
+   "label": "Headphone CUE",
+   "kind": "button",
+   "section": "Channel 2",
+   "help": "Sends this channel to the headphones.",
+   "px": [
+    1061,
+    675
+   ],
+   "pos": [
+    19.94,
+    -27.694,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.77,
+    6.893
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "ch2.fader",
+   "node": "ch2_fader",
+   "label": "Channel fader 2",
+   "kind": "fader",
+   "section": "Channel 2",
+   "help": "Channel volume. Up is louder.",
+   "px": [
+    1061,
+    838
+   ],
+   "pos": [
+    19.94,
+    -67.82,
+    39.4
+   ],
+   "style": "channel",
+   "default": 0,
+   "move": {
+    "type": "slide",
+    "axis": "y",
+    "mm": [
+     -19.447,
+     19.447
+    ]
+   }
+  },
+  {
+   "id": "browse.load1",
+   "node": "browse_load1",
+   "label": "LOAD deck 1",
+   "kind": "button",
+   "section": "Mixer",
+   "help": "Loads the selected track to deck 1.",
+   "px": [
+    848,
+    90
+   ],
+   "pos": [
+    -32.494,
+    116.315,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.278,
+    6.154
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "browse.load2",
+   "node": "browse_load2",
+   "label": "LOAD deck 2",
+   "kind": "button",
+   "section": "Mixer",
+   "help": "Loads the selected track to deck 2.",
+   "px": [
+    1112,
+    90
+   ],
+   "pos": [
+    32.494,
+    116.315,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.278,
+    6.154
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "browse.select",
+   "node": "browse_select",
+   "label": "Browse",
+   "kind": "encoder",
+   "section": "Mixer",
+   "help": "Turn to move through the library, press to open.",
+   "px": [
+    980,
+    76
+   ],
+   "pos": [
+    0.0,
+    119.761,
+    39.4
+   ],
+   "style": "browse",
+   "default": 0,
+   "move": {
+    "type": "spin",
+    "turns": 1,
+    "press_mm": 0.8
+   }
+  },
+  {
+   "id": "master.level",
+   "node": "master_level",
+   "label": "MASTER LEVEL",
+   "kind": "knob",
+   "section": "Mixer",
+   "help": "Main output volume.",
+   "px": [
+    1211,
+    174
+   ],
+   "pos": [
+    56.865,
+    95.637,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.7,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "master.cue",
+   "node": "master_cue",
+   "label": "MASTER CUE",
+   "kind": "button",
+   "section": "Mixer",
+   "help": "Sends the main mix to the headphones.",
+   "px": [
+    1211,
+    275
+   ],
+   "pos": [
+    56.865,
+    70.774,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.77,
+    6.893
+   ],
+   "height": 2.4,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "mic.level",
+   "node": "mic_level",
+   "label": "MIC LEVEL",
+   "kind": "knob",
+   "section": "Mixer",
+   "help": "Microphone volume.",
+   "px": [
+    748,
+    374
+   ],
+   "pos": [
+    -57.111,
+    46.403,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.0,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "smart.cfx",
+   "node": "smart_cfx",
+   "label": "SMART CFX",
+   "kind": "button",
+   "section": "Mixer",
+   "help": "Turns the CFX knobs into combined effects.",
+   "px": [
+    748,
+    573
+   ],
+   "pos": [
+    -57.111,
+    -2.585,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    5.662
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "phones.mix",
+   "node": "phones_mix",
+   "label": "Headphones MIX",
+   "kind": "knob",
+   "section": "Mixer",
+   "help": "Balances cued channels against the main mix in the headphones.",
+   "px": [
+    748,
+    695
+   ],
+   "pos": [
+    -57.111,
+    -32.617,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "phones.level",
+   "node": "phones_level",
+   "label": "Headphones LEVEL",
+   "kind": "knob",
+   "section": "Mixer",
+   "help": "Headphone volume.",
+   "px": [
+    748,
+    801
+   ],
+   "pos": [
+    -57.111,
+    -58.711,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.6,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "smart.fader",
+   "node": "smart_fader",
+   "label": "SMART FADER",
+   "kind": "button",
+   "section": "Mixer",
+   "help": "Lets the crossfader blend volume, bass and tempo together.",
+   "px": [
+    748,
+    918
+   ],
+   "pos": [
+    -57.111,
+    -87.513,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    5.662
+   ],
+   "height": 2.6,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "crossfader",
+   "node": "crossfader",
+   "label": "Crossfader",
+   "kind": "fader",
+   "section": "Mixer",
+   "help": "Blends channel 1 on the left into channel 2 on the right.",
+   "px": [
+    980,
+    1031
+   ],
+   "pos": [
+    0.0,
+    -115.33,
+    39.4
+   ],
+   "style": "cross",
+   "default": 0.5,
+   "move": {
+    "type": "slide",
+    "axis": "x",
+    "mm": [
+     -19.447,
+     19.447
+    ]
+   }
+  },
+  {
+   "id": "fx.channel",
+   "node": "fx_channel",
+   "label": "FX channel 1, 2, 1&2",
+   "kind": "switch",
+   "section": "Beat FX",
+   "help": "Picks which channel gets the Beat FX.",
+   "px": [
+    1211,
+    474
+   ],
+   "pos": [
+    56.865,
+    21.786,
+    39.4
+   ],
+   "style": "switch",
+   "default": 0,
+   "steps": 3,
+   "move": {
+    "type": "slide",
+    "axis": "x",
+    "mm": [
+     -3.446,
+     3.446
+    ]
+   }
+  },
+  {
+   "id": "fx.select",
+   "node": "fx_select",
+   "label": "FX SELECT",
+   "kind": "button",
+   "section": "Beat FX",
+   "help": "Steps to the next effect.",
+   "px": [
+    1211,
+    573
+   ],
+   "pos": [
+    56.865,
+    -2.585,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    14.77,
+    6.893
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "fx.beat_down",
+   "node": "fx_beat_down",
+   "label": "BEAT left",
+   "kind": "button",
+   "section": "Beat FX",
+   "help": "Shorter effect timing.",
+   "px": [
+    1181,
+    675
+   ],
+   "pos": [
+    49.48,
+    -27.694,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    10.093,
+    6.647
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "fx.beat_up",
+   "node": "fx_beat_up",
+   "label": "BEAT right",
+   "kind": "button",
+   "section": "Beat FX",
+   "help": "Longer effect timing.",
+   "px": [
+    1241,
+    675
+   ],
+   "pos": [
+    64.25,
+    -27.694,
+    39.4
+   ],
+   "shape": "rect",
+   "size": [
+    10.093,
+    6.647
+   ],
+   "height": 2.2,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": null,
+   "toggle": false,
+   "lit": false,
+   "default": 0
+  },
+  {
+   "id": "fx.depth",
+   "node": "fx_depth",
+   "label": "LEVEL/DEPTH",
+   "kind": "knob",
+   "section": "Beat FX",
+   "help": "How strong the effect is.",
+   "px": [
+    1211,
+    801
+   ],
+   "pos": [
+    56.865,
+    -58.711,
+    39.4
+   ],
+   "style": "main",
+   "default": 0.5,
+   "detent": false,
+   "move": {
+    "type": "rotate",
+    "deg": [
+     -150,
+     150
+    ]
+   }
+  },
+  {
+   "id": "fx.on",
+   "node": "fx_on",
+   "label": "Beat FX ON/OFF",
+   "kind": "button",
+   "section": "Beat FX",
+   "help": "Switches the Beat FX on or off.",
+   "px": [
+    1211,
+    918
+   ],
+   "pos": [
+    56.865,
+    -87.513,
+    39.4
+   ],
+   "shape": "round",
+   "size": [
+    6.893
+   ],
+   "height": 2.8,
+   "move": {
+    "type": "press",
+    "mm": 0.9
+   },
+   "led": "orange",
+   "toggle": true,
+   "lit": false,
+   "default": 0
+  }
+ ],
+ "leds": [
+  {
+   "id": "led.midi",
+   "px": [
+    980,
+    241
+   ],
+   "size": [
+    4.923,
+    1.477
+   ],
+   "color": "green",
+   "node": "led_midi",
+   "pos": [
+    0.0,
+    79.144,
+    39.4
+   ]
+  },
+  {
+   "id": "ch1.meter1",
+   "px": [
+    962,
+    443
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "green",
+   "node": "ch1_meter1",
+   "pos": [
+    -4.431,
+    29.417,
+    39.4
+   ]
+  },
+  {
+   "id": "ch1.meter2",
+   "px": [
+    962,
+    408
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "green",
+   "node": "ch1_meter2",
+   "pos": [
+    -4.431,
+    38.033,
+    39.4
+   ]
+  },
+  {
+   "id": "ch1.meter3",
+   "px": [
+    962,
+    374
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "orange",
+   "node": "ch1_meter3",
+   "pos": [
+    -4.431,
+    46.403,
+    39.4
+   ]
+  },
+  {
+   "id": "ch1.meter4",
+   "px": [
+    962,
+    339
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "orange",
+   "node": "ch1_meter4",
+   "pos": [
+    -4.431,
+    55.019,
+    39.4
+   ]
+  },
+  {
+   "id": "ch1.meter5",
+   "px": [
+    962,
+    305
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "red",
+   "node": "ch1_meter5",
+   "pos": [
+    -4.431,
+    63.389,
+    39.4
+   ]
+  },
+  {
+   "id": "ch2.meter1",
+   "px": [
+    998,
+    443
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "green",
+   "node": "ch2_meter1",
+   "pos": [
+    4.431,
+    29.417,
+    39.4
+   ]
+  },
+  {
+   "id": "ch2.meter2",
+   "px": [
+    998,
+    408
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "green",
+   "node": "ch2_meter2",
+   "pos": [
+    4.431,
+    38.033,
+    39.4
+   ]
+  },
+  {
+   "id": "ch2.meter3",
+   "px": [
+    998,
+    374
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "orange",
+   "node": "ch2_meter3",
+   "pos": [
+    4.431,
+    46.403,
+    39.4
+   ]
+  },
+  {
+   "id": "ch2.meter4",
+   "px": [
+    998,
+    339
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "orange",
+   "node": "ch2_meter4",
+   "pos": [
+    4.431,
+    55.019,
+    39.4
+   ]
+  },
+  {
+   "id": "ch2.meter5",
+   "px": [
+    998,
+    305
+   ],
+   "size": [
+    1.477,
+    6.4
+   ],
+   "color": "red",
+   "node": "ch2_meter5",
+   "pos": [
+    4.431,
+    63.389,
+    39.4
+   ]
+  }
+ ]
+}

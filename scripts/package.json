@@ -1,0 +1,3 @@
+{ "private": true, "type": "module",
+  "scripts": { "site": "node build-site.mjs", "library": "esbuild three.js --bundle --minify --format=esm --legal-comments=eof --outfile=../docs/lib/three.js" },
+  "dependencies": { "three": "0.187.0" }, "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.66.1" } }

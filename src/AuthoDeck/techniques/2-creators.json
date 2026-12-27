@@ -1,0 +1,87 @@
+[
+  {
+    "id": "vocal-loop-drop",
+    "name": "Vocal loop into the drop",
+    "sources": ["one-more-time--losing-it"],
+    "trusted": true,
+    "style": "build",
+    "base": 3,
+    "before": 32,
+    "after": 0,
+    "says": "The old voice loops faster and faster until the new track drops. (Creator idea: Losing It after One More Time.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -16, "to": -12, "min": 0.6, "weight": 5 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 8, "from": 0, "to": 1, "say": "Bring the new track up under the old one." },
+      { "control": "deck1.loop_4beat", "beat": -16, "length": 0.5, "from": 0, "to": 1, "say": "Catch 4 beats of the old voice in a loop." },
+      { "control": "ch1.eq_low", "beat": -16, "length": 4, "from": 0.5, "to": 0, "say": "Take the old bass out. Now the drop has something to bring back." },
+      { "control": "deck1.loop_half", "beat": -8, "length": 0.5, "from": 0, "to": 1, "say": "Halve the loop to 2 beats." },
+      { "control": "deck1.loop_half", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Halve it again to 1 beat." },
+      { "control": "deck1.loop_half", "beat": -2, "length": 0.5, "from": 0, "to": 1, "say": "Half a beat, straight into the drop." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  },
+  {
+    "id": "drop-swap",
+    "name": "Drop swap",
+    "sources": ["losing-it--let-it-rip"],
+    "trusted": true,
+    "style": "build",
+    "base": 3,
+    "before": 32,
+    "after": 0,
+    "says": "The old build-up promises one drop and the new track delivers another. (Creator idea: Let It Rip after Losing It.)",
+    "needs": [
+      { "what": "section", "track": "old", "from": -16, "to": 0, "weight": 2, "is": ["buildup"] },
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -32, "to": 0, "max": 0, "weight": 5 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 8, "from": 0, "to": 1, "say": "Bring the new track up under the old one." },
+      { "control": "ch1.eq_mid", "beat": -19, "length": 6, "from": 0.5, "to": 0.1, "say": "Take the mids out of the old track, so the new one has the middle to itself." },
+      { "control": "ch1.eq_hi", "beat": -19, "length": 6, "from": 0.5, "to": 0.1, "say": "The highs go with them." },
+      { "control": "fx.on", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Echo on for the old track." },
+      { "control": "ch1.eq_low", "beat": -3, "length": 2, "from": 0.5, "to": 0, "say": "Take the old bass out just before the drop." },
+      { "control": "fx.on", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  },
+  {
+    "id": "reverb-wash",
+    "name": "Reverb wash",
+    "sources": ["techno-reverb-wash"],
+    "trusted": true,
+    "style": "build",
+    "base": 3.5,
+    "before": 32,
+    "after": 0,
+    "start": {"fx.channel": 1, "fx.depth": 0},
+    "says": "The bass disappears under a rising reverb and slams back in with the new track. (Creator idea: techno reverb wash.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 4 },
+      { "what": "voice", "track": "old", "from": -32, "to": 0, "max": 0, "weight": 5 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0, "weight": 5 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 8, "from": 0, "to": 1, "say": "Bring the new track up under the old one." },
+      { "control": "fx.select", "beat": -36, "length": 0.5, "from": 0, "to": 1, "say": "Choose the reverb." },
+      { "control": "fx.on", "beat": -26, "length": 0.5, "from": 0, "to": 1, "say": "Reverb on, for both channels." },
+      { "control": "fx.depth", "beat": -26, "length": 22, "from": 0, "to": 0.8, "say": "Raise the reverb slowly." },
+      { "control": "ch1.eq_low", "beat": -24, "length": 20, "from": 0.5, "to": 0, "say": "Take the old bass out slowly. Now there is none at all." },
+      { "control": "fx.on", "beat": 0, "length": 0.5, "from": 0, "to": 1, "say": "Reverb off." },
+      { "control": "fx.select", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Back to the echo." },
+      { "control": "ch2.eq_low", "beat": -0.25, "length": 0.25, "from": 0, "to": 0.5, "say": "Slam the new bass in on the drop." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  }
+]
