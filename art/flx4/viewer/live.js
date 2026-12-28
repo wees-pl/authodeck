@@ -124,7 +124,7 @@ function apply() {
   if (!rig || !score) return;
   for (const c of score.controls) {
     if (!rig.controls.has(c)) continue; const k = rig.get(c);
-    if (k.kind === 'button') { rig.setControl(c, score.pressed(c, beat) ? 1 : 0); if (k.hasLight) { const on = !!score.start[c], n = score.presses(c, beat); rig.setLight(c, k.toggle ? on !== (n % 2 === 1) : on || score.pressed(c, beat)); } }
+    if (k.kind === 'button') { rig.setControl(c, score.pressed(c, beat) ? 1 : 0); if (k.hasLight) { const on = !!score.start[c], n = score.presses(c, beat); rig.setLight(c, score.lampAt(c, beat) ?? (k.toggle ? on !== (n % 2 === 1) : on || score.pressed(c, beat))); } }
     else rig.setControl(c, score.valueAt(c, beat));
   }
   decks();

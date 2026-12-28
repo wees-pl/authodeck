@@ -1,0 +1,14 @@
+/* Laid over the shared 3D deck page, so that it belongs to the app window. The page itself stays as it is. */
+@font-face{font-family:Geist;src:url(/Geist.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:dark;--bg:#29313c;--ink:#f4f6f8;--soft:#b3bdc9;--panel:#0b0f14;--line:#3b4654;--blue:#f4f6f8}
+body{font-family:Geist,system-ui,sans-serif}
+body,main{background:linear-gradient(#0b0f14,#29313c 16%,#323c49 60%,#1a212a)}
+header{padding-top:18px}
+#go{background:var(--ink);border-color:var(--ink);color:#0b0f14}
+#time svg rect{fill:#1a212a;opacity:1}
+#over .d1{background:#a34700}
+/* The reasons are in the list of songs, so the deck gets that room. */
+#why,#why+p{display:none}#foot{justify-content:flex-end}#say{font-size:20px}
+main:has(#go[hidden]) :is(#wave,#foot){position:absolute;visibility:hidden;left:24px;right:24px}
+/* Background mode: only the deck, the names of the songs and Pause. */
+.ambient footer{position:absolute;bottom:0;left:0;right:0;visibility:hidden;pointer-events:none}.ambient :is(#logb,#log){display:none}

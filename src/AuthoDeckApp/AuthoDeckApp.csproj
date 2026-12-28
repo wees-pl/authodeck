@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AuthoDeck.App</RootNamespace>
+    <Version>0.1.0</Version>
+    <TieredPGO>true</TieredPGO>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+    <!-- The engine. It brings the models, the technique library and the 3D deck page with it. -->
+    <ProjectReference Include="../AuthoDeck/AuthoDeck.csproj" />
+    <None Include="ui/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="icon.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The versions picked in the terminal program count here too. -->
+    <None Include="../AuthoDeck/choices.jsonl" Link="earlier-choices.jsonl" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../AuthoDeck/choices.jsonl')" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>AuthoDeck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/symbol.svg"><link rel="stylesheet" href="/app.css">
+</head><body>
+<div id="bar">
+  <img src="/name.svg" alt="AuthoDeck">
+  <button id="new" class="quiet" hidden>New set</button>
+  <span class="gap"></span>
+  <span id="waits" role="status"></span>
+  <button id="showset" class="quiet" aria-pressed="false" hidden>Show the set</button>
+  <button id="addsong" class="quiet" hidden>Add a song</button>
+  <button id="break" class="quiet" title="Calm music mixes itself while the set waits">Background</button>
+  <button id="usage" class="quiet" aria-haspopup="dialog">What was used</button>
+  <label>Speakers <select id="speakers"></select></label>
+  <label>Headphones <select id="headphones"></select></label>
+</div>
+<aside id="side">
+  <div id="problem" role="alert" hidden><p></p><button class="quiet">Close</button></div>
+  <div id="job" role="status" hidden><p id="jobname"></p><i></i><ul id="notes"></ul><button id="cancel" class="quiet">Stop</button></div>
+
+  <form id="make" hidden>
+    <h1>Make a set</h1>
+    <fieldset><legend>Genres</legend><div id="genres"></div></fieldset>
+    <div class="line"><label for="songs">Songs</label><output id="count" for="songs"></output><input id="songs" type="range" min="2" max="12"></div>
+    <div class="line"><label for="moment">Moment of the party</label><select id="moment"></select></div>
+    <p id="momenthint" class="hint"></p>
+    <label class="check"><input id="wordplay" type="checkbox"><span>Offer two songs that share a phrase<small>The new song sings the words that the old one was about to sing.</small></span></label>
+    <button class="main">Make the set</button>
+    <button id="back" type="button" class="quiet" hidden>Back to the set</button>
+    <div id="saved" hidden><h2>Saved sets</h2><ul></ul></div>
+    <div id="last" hidden><h2>Your last set</h2><p></p><button type="button" class="quiet">Open it</button></div>
+  </form>
+
+  <section id="set" hidden aria-label="The set">
+    <div id="tools"><div><h1 id="sum"></h1></div>
+      <label>Moment <select id="moment2"></select></label><button id="best" class="quiet">Best order</button><button id="save" class="quiet">Save set</button>
+      <form id="naming" hidden><input id="name" maxlength="80" aria-label="Name of the set" autocomplete="off" spellcheck="false"><button class="main">Save</button><button type="button" class="quiet">Cancel</button><p class="hint"></p></form></div>
+    <ol id="songs2"></ol>
+    <div id="add"><div class="line"><label for="words">Add a song</label><select id="where" aria-label="Where the song goes"><option value="end">At the end</option><option value="next">As the next song</option></select></div><input id="words" type="search" placeholder="Title or artist on Audius" autocomplete="off" spellcheck="false"><ul id="found"></ul></div>
+  </section>
+</aside>
+<iframe id="deck" src="/deck" title="3D deck"></iframe>
+<dialog id="used"><h1>What was used</h1>
+  <p id="tokens"></p><p id="nothing" class="hint">No model has run since you opened AuthoDeck.</p>
+  <table><thead><tr><th>Model on this computer</th><th>Runs</th><th>Time</th></tr></thead><tbody></tbody></table>
+  <p id="songsused" class="hint"></p><form method="dialog"><button class="quiet">Close</button></form></dialog>
+<script type="module" src="/app.js"></script>
+</body></html>

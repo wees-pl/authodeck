@@ -6,6 +6,9 @@ namespace AuthoDeck;
 public sealed class Models : IDisposable
 {
     private readonly InferenceSession _beats, _vocals, _backing;
+    /// <summary>Finds the key of a song. Quick, so songs do not have to take turns.</summary>
+    public KeyFinder Key { get; } = new();
+
     private readonly SemaphoreSlim _turn = new(1); // one track at a time, each using several cores
 
     public Models()
@@ -84,6 +87,7 @@ public sealed class Models : IDisposable
     /// <summary>Beat This! (Foscarin et al., MIT licence). Values above 0 are likely beats and first beats of a bar.</summary>
     private (float[], float[]) Beats(TrackAudio audio)
     {
+        using var used = Usage.Time("beats");
         const int rate = 22050, hop = 441, chunk = 1500, border = 6, length = (chunk - 1) * hop + 1024;
         float[] left = Dsp.Resample(audio.Left, audio.SampleRate, rate), right = Dsp.Resample(audio.Right, audio.SampleRate, rate);
         var frames = left.Length / hop + 1;
@@ -112,6 +116,7 @@ public sealed class Models : IDisposable
     /// </summary>
     private (float[], float[]) Vocals(TrackAudio audio)
     {
+        using var used = Usage.Time("voice-places");
         const int size = 4096, hop = 1024, bins = 1024, chunk = 512, low = 19, high = 465;
         float[] left = Dsp.Resample(audio.Left, audio.SampleRate, 44100), right = Dsp.Resample(audio.Right, audio.SampleRate, 44100);
         var frames = Math.Max(1, (left.Length - size) / hop + 1);
@@ -158,6 +163,7 @@ public sealed class Models : IDisposable
 
     public void Dispose()
     {
+        Key.Dispose();
         _beats.Dispose();
         _vocals.Dispose();
         _backing.Dispose();

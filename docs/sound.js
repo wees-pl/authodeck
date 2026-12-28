@@ -117,7 +117,7 @@ export class Booth {
     const room = ctx.createConvolver(); room.buffer = this.room(); room.connect(gain(.9, this.master));
     this.deck = [1, 2].map(n => {
       const fader = gain(0, this.master), low = gain(1, fader), mid = gain(1, fader), high = gain(1, fader);
-      const input = gain(1), top = gain(1), after = gain(1);
+      const input = gain(1), voice = gain(1, input), music = gain(1, input), top = gain(1), after = gain(1);
       top.connect(twice('lowpass', 220, low)); const upper = gain(1); top.connect(twice('highpass', 220, upper)); upper.connect(twice('lowpass', 4000, mid)); upper.connect(twice('highpass', 4000, high));
       const dark = filter('lowpass', 20000, top), thin = filter('highpass', 10, dark); input.connect(thin);
       // Echo: half a beat apart, without bass, changing sides with each repeat.
@@ -125,7 +125,7 @@ export class Booth {
       fader.connect(after); after.connect(filter('highpass', 300, send)); send.connect(l); l.connect(gain(.8, r)); r.connect(gain(.8, l)); l.connect(sides, 0, 0); r.connect(sides, 0, 1); sides.connect(out);
       const wet = gain(0); after.connect(filter('highpass', 300, wet)); wet.connect(room);
       const meter = ctx.createAnalyser(); meter.fftSize = 1024; top.connect(meter); // before the fader, like the lamps on the deck
-      return { n, input, fader, low, mid, high, dark, thin, send, out, l, r, wet, meter, on: false };
+      return { n, voice, music, fader, low, mid, high, dark, thin, send, out, l, r, wet, meter, on: false };
     });
     this.scope = new Float32Array(1024);
   }
@@ -143,15 +143,16 @@ export class Booth {
   }
 
   hit(deck, entry, time) {
-    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.sound(entry); g.gain.value = entry[0] * LEVEL[entry[1]]; s.connect(g); g.connect(this.deck[deck - 1].input);
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.sound(entry); g.gain.value = entry[0] * LEVEL[entry[1]]; s.connect(g); g.connect(this.deck[deck - 1][entry[1] === 'voice' ? 'voice' : 'music']);
     s.start(Math.max(time, this.ctx.currentTime)); this.live.add(s); s.onended = () => { this.live.delete(s); g.disconnect(); };
   }
   hush() { for (const s of this.live) try { s.stop(); } catch { /* it has not started */ } this.live.clear(); }
 
-  // Sets both channels. value(id) gives 0..1, effect is 'echo', 'reverb' or nothing.
-  mix(value, effect, bpm, time, smooth = .012) {
+  // Sets both channels. value(id) gives 0..1, effect is 'echo', 'reverb' or nothing. plays(deck, part) tells if the voice or the music of a song is on.
+  mix(value, effect, bpm, time, plays = () => true, smooth = .012) {
     const to = (p, v, k = smooth) => { if (k) p.setTargetAtTime(v, time, k); else p.setValueAtTime(v, time); }, cross = value('crossfader');
     for (const d of this.deck) {
+      const sings = plays(d.n, 'voice'), band = plays(d.n, 'music'); to(d.voice.gain, sings ? band ? 1 : 1.6 : 0, .004); to(d.music.gain, band ? 1 : 0, .004); // a voice alone has to hold against the other song
       const v = k => value(`ch${d.n}.${k}`), side = Math.min(1, 2 * (d.n === 1 ? 1 - cross : cross)), cfx = v('cfx') * 2 - 1, high = Math.max(0, cfx), low = Math.max(0, -cfx);
       to(d.fader.gain, v('fader') ** 1.5 * side * EQ(v('trim'))); to(d.low.gain, EQ(v('eq_low'))); to(d.mid.gain, EQ(v('eq_mid'))); to(d.high.gain, EQ(v('eq_hi')));
       to(d.thin.frequency, high > .01 ? 20 * 150 ** high : 10, .02); to(d.dark.frequency, low > .01 ? 20000 * .008 ** low : 20000, .02);

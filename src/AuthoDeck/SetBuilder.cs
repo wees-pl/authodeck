@@ -6,6 +6,8 @@ public static class SetBuilder
     private const double ShortestPlay = 35, GoodPlay = 50, LongPlay = 95; // seconds a track has the floor to itself
     private const int Paths = 24; // how many unfinished sets are kept while searching
 
+    private const double KeyStep = 1.5; // cost of each step between the keys of neighbours beyond the first, also when they never play together
+
     private const double OffCurve = 12; // cost of the calmest song where the wildest belongs
 
     /// <summary>Plans[i] leads from Sides[i] to Sides[i + 1].</summary>
@@ -34,11 +36,27 @@ public static class SetBuilder
     }
 
     /// <summary>Finds the best transitions for tracks that are already in order.</summary>
-    public static Set? Follow(IReadOnlyList<Side> sides, string energy = "off")
+    public static Set? Follow(IReadOnlyList<Side> sides, string energy = "off") => Finish(new([sides[0]], [], 0), [.. sides.Skip(1)], energy);
+
+    /// <summary>Adds more tracks, already in order, to the beginning of a set.</summary>
+    /// <param name="wanted">The kind of transition a person chose, by its place in the set, or null where the program decides.</param>
+    public static Set? Finish(Set begun, IReadOnlyList<Side> rest, string energy = "off", Func<int, string?>? wanted = null)
     {
-        List<Set> sets = [new([sides[0]], [], 0)];
-        foreach (var next in sides.Skip(1))
-            sets = [.. sets.AsParallel().AsOrdered().SelectMany(set => Options(set.Sides, set.Plans, next, PartyEnergy.At(energy, set.Plans.Count, sides.Count - 1))
+        List<Set> sets = [begun];
+        var transitions = begun.Plans.Count + rest.Count;
+        List<(Plan Plan, double Cost)> Next(Set set, Side next)
+        {
+            var place = set.Plans.Count;
+            var moment = PartyEnergy.At(energy, place, transitions);
+            if (wanted?.Invoke(place) is { } trick)
+            {
+                var chosen = Options(set.Sides, set.Plans, next, moment, untested: true, anyPair: true).Where(o => o.Plan.Trick == trick).ToList();
+                if (chosen.Count > 0) return chosen;
+            }
+            return Options(set.Sides, set.Plans, next, moment);
+        }
+        foreach (var next in rest)
+            sets = [.. sets.AsParallel().AsOrdered().SelectMany(set => Next(set, next)
                 .Select(o => new Set([.. set.Sides, next], [.. set.Plans, o.Plan], set.Cost + o.Cost))).OrderBy(s => s.Cost).Take(Paths)];
         return sets.FirstOrDefault();
     }
@@ -84,6 +102,7 @@ public static class SetBuilder
                 return Math.Max(0, Math.Max(GoodPlay - seconds, seconds - LongPlay)) / 12;
             };
         }
+        var steps = Keys.Distance(current, next);
         List<(Plan, double Cost)> options = [];
         var candidates = TechniqueLibrary.All.Select(t => t.Id).Where(t => untested || TechniqueLibrary.Trusted(t)).Select(t => Planner.Best(current, next, t, exitCosts))
             .Append(Wordplay.ForSet(current, next, exitCosts)).OfType<Plan>();
@@ -96,6 +115,7 @@ public static class SetBuilder
             options.Add((plan, plan.Cost + fit
                 + (plans.Count > 0 && plans[^1].Trick == trick ? 2.5 : 0)
                 + 1.5 * Math.Max(0, plans.Count(p => p.Trick == trick) - 1)
+                + KeyStep * Math.Clamp(steps - 1, 0, 3)
                 + (current.Track.Genre == next.Track.Genre ? 2 : 0)
                 + (sides.Any(s => s.Track.User.Name == next.Track.User.Name) ? 5 : 0)));
         }

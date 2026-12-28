@@ -5,7 +5,6 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureIn
 
 string? Option(string name) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : null;
 bool Has(string name) => args.Contains(name);
-const double SetSeconds = 300; // a set plays one or two minutes of a track, so the end of a long one is not needed
 
 if (Has("--help"))
 {
@@ -57,6 +56,7 @@ try
     }
     using var models = new Models();
     using var audius = new AudiusClient(countPlays: !Has("--no-play") && !Has("--silent"));
+    var maker = new SetMaker(audius, models, Console.WriteLine);
     if (Option("--sections") is { } wantedIds)
     {
         using var finder = new SectionFinder();
@@ -70,31 +70,15 @@ try
     if (Has("--set"))
     {
         var count = Math.Clamp(int.TryParse(Option("--set"), out var wanted) ? wanted : 5, 2, 12);
-        var pool = await FindPool(audius, models, count);
-        if (pool.Count < 2 || await Arrange(pool, Math.Min(count, pool.Count)) is not { } set)
+        var pool = await FindPool(maker, count);
+        if (pool.Count < 2 || await Arrange(maker, pool, Math.Min(count, pool.Count)) is not { } set)
         {
             Console.WriteLine("These tracks do not make a set. Try --shuffle or other genres.");
             return 1;
         }
         if (Has("--preflight")) set = Choose(set);
         score = SetBuilder.Score(set);
-        // Every track gets the same loudness while it has the floor to itself.
-        var levels = set.Sides.Select((s, i) =>
-        {
-            var from = i == 0 ? set.Plans[0].Exit - 32 : set.Plans[i - 1].Entry + (int)(set.Plans[i - 1].Overlap * set.Plans[i - 1].Ratio);
-            return Loudness(s, from, i < set.Plans.Count ? Math.Max(16, set.Plans[i].Exit - from) : 64);
-        }).ToList();
-        var target = levels.Order().ElementAt(levels.Count / 2);
-        sources = [.. set.Sides.Select((s, i) => new DeckMixer.Source(Spoken(s, set.Plans.ElementAtOrDefault(i)), s.Grid, Math.Clamp(target / levels[i], 0.4, 2.5)))];
-        for (var i = 0; i < set.Plans.Count; i++)
-        {
-            if (set.Plans[i].Words is not { } words) continue;
-            var (one, two) = (set.Sides[i] with { Audio = sources[i].Audio }, set.Sides[i + 1]);
-            var length = (int)words.Tease.Steps.Max(s => s.Loop);
-            var loop = Loudness(one, (int)Math.Round(words.ExitBeat - words.Tease.Beats), length) * sources[i].Trim;
-            var gain = Math.Clamp(loop / (Loudness(two, set.Plans[i].Entry, 16) * sources[i + 1].Trim), 1, 2);
-            sources[i + 1] = sources[i + 1] with { Audio = Wordplay.Welcome(sources[i + 1].Audio, words, two.Grid.Bpm, gain) };
-        }
+        sources = SetMaker.Sources(set);
         again = $"--set {set.Sides.Count} --ids {string.Join(",", set.Sides.Select(s => s.Track.Id))} --tricks {string.Join(",", set.Plans.Select(p => p.Trick))}";
     }
     else if (Has("--wordplay"))
@@ -102,35 +86,36 @@ try
         if (!int.TryParse(Option("--wordplay"), out var number) || number < 1 || number > Wordplay.Pairs.Length)
             throw new ArgumentException($"--wordplay needs a number from 1 to {Wordplay.Pairs.Length}.");
         var pair = Wordplay.Pairs[number - 1];
-        var sides = await Task.WhenAll(new[] { pair.Out, pair.In }.Select(async id => await Load(audius, models, await audius.GetTrack(id), force: true)));
+        var sides = await Task.WhenAll(new[] { pair.Out, pair.In }.Select(async id => await maker.Load(await audius.GetTrack(id), force: true)));
         var (one, two) = (sides[0]!, sides[1]!);
         var loop = Has("--loop");
         var cut = Wordplay.Find(pair, one, two);
         var plan = loop ? Wordplay.FindLoop(pair, one, two) : cut.Plan;
         score = Planner.Score(plan, one, two);
         if (!loop) score = Wordplay.Place(score, cut.Out, cut.In);
-        sources = PairSources(plan, one, two);
+        sources = SetMaker.PairSources(plan, one, two);
         again = $"--wordplay {number}{(loop ? " --loop" : "")}";
     }
     else
     {
-        if (await FindPair(audius, models) is not var (one, two, plan))
+        if (await FindPair(audius, maker) is not var (one, two, plan))
         {
             Console.WriteLine("No pair with a steady beat was found. Try --shuffle, or another genre or tempo range.");
             return 1;
         }
         if (!Has("--no-sections") && !Has("--wordplay")) // a wordplay cut has its exact place already
         {
-            var known = await WithSections([one, two]);
+            var known = await Parts(maker, [one, two]);
             (one, two) = (known[0], known[1]);
             plan = Planner.Best(one, two, Option("--trick")) ?? plan;
         }
         if (Has("--preflight")) plan = Choose(new SetBuilder.Set([one, two], [plan], plan.Cost)).Plans[0];
         score = Planner.Score(plan, one, two, Has("--plain"));
-        sources = PairSources(plan, one, two);
+        sources = SetMaker.PairSources(plan, one, two);
         again = $"--out {one.Track.Id} --in {two.Track.Id} --trick {plan.Trick}";
     }
 
+    score = TrimKnob.Show(score, sources);
     var mix = DeckMixer.Render(score, sources);
     Report(score, mix);
     if (Option("--score") is { } path)
@@ -169,45 +154,25 @@ static async Task ShowSections(AudiusClient audius, Models models, SectionFinder
 
 string Energy() => Option("--energy") ?? "party";
 
-async Task<SetBuilder.Set?> Arrange(List<Side> pool, int count)
+async Task<SetBuilder.Set?> Arrange(SetMaker maker, List<Side> pool, int count)
 {
-    if (Option("--tricks") is { } tricks) return SetBuilder.Repeat(await WithSections(pool), tricks.Split(',', StringSplitOptions.TrimEntries));
-    if (Has("--keep-order")) return SetBuilder.Follow(await WithSections(pool), Energy());
+    if (Option("--tricks") is { } tricks) return SetBuilder.Repeat(await Parts(maker, pool), tricks.Split(',', StringSplitOptions.TrimEntries));
+    if (Has("--keep-order")) return SetBuilder.Follow(await Parts(maker, pool), Energy());
     Console.WriteLine($"Looking for the best order of {count} out of {pool.Count} tracks.");
     if (SetBuilder.Arrange(pool, count, Energy()) is not { } set) return null;
     if (Energy() != "off")
         Console.WriteLine($"Energy of the songs in this order (0 = calm, 100 = wild): {string.Join(", ", set.Sides.Select(s => $"{100 * SongEnergy.Read(s).Total:0}"))}");
     // Only the chosen tracks are worth the slower look at their parts. The order stays, the transitions are planned again.
-    return Has("--no-sections") ? set : SetBuilder.Follow(await WithSections(set.Sides), Energy()) ?? set;
+    return Has("--no-sections") ? set : SetBuilder.Follow(await Parts(maker, set.Sides), Energy()) ?? set;
 }
 
-/// Finds the drops, choruses and other parts of the songs, one song at a time because it needs a lot of memory.
-async Task<List<Side>> WithSections(IReadOnlyList<Side> sides)
-{
-    if (Has("--no-sections")) return [.. sides];
-    Console.WriteLine($"Finding the parts of {sides.Count} songs. A new song can take a minute, a known one is quick.");
-    return await Task.Run(() =>
-    {
-        using var finder = new SectionFinder();
-        return sides.Select(s => s with { Sections = finder.Find(s.Track.Id, s.Audio, s.Grid, s.Track.Genre) }).ToList();
-    });
-}
+Task<List<Side>> Parts(SetMaker maker, IReadOnlyList<Side> sides) => Has("--no-sections") ? Task.FromResult(sides.ToList()) : maker.WithSections(sides);
 
 SetBuilder.Set Choose(SetBuilder.Set set) => Preflight.Run(set, (plan, one, two) =>
     {
         var pair = Planner.Score(plan, one, two);
-        return (pair, DeckMixer.Render(pair, PairSources(plan, one, two)).Stereo);
+        return (pair, DeckMixer.Render(pair, SetMaker.PairSources(plan, one, two)).Stereo);
     }, Option("--cue") is { } n ? int.Parse(n) : null, silent: Has("--silent") || Has("--no-play"), Option("--choices") ?? "choices.jsonl", set.Plans.Count > 1 || Has("--energy") ? Energy() : "off");
-
-// A wordplay loop brings the voice of the old track forward.
-static TrackAudio Spoken(Side side, Plan? plan) => plan?.Words is { } words ? Wordplay.Boost(side.Audio, words, side.Grid.Bpm) : side.Audio;
-
-// The new track is matched to the loudness of the old one, as a DJ does with the trim knob.
-List<DeckMixer.Source> PairSources(Plan plan, Side one, Side two)
-{
-    var trim = Loudness(one, plan.Exit - Planner.Lead, Planner.Lead) / Loudness(two, plan.Takeover, 32);
-    return [new(Spoken(one, plan), one.Grid, 1), new(two.Audio, two.Grid, Math.Clamp(trim, 0.4, 2.5) * (plan.Words?.Tease.Lift ?? 1))];
-}
 
 static void Report(MixScore score, DeckMixer.Result mix)
 {
@@ -227,60 +192,20 @@ static void Report(MixScore score, DeckMixer.Result mix)
     }
 }
 
-/// Tracks for a set. The listed tempo and key decide which ones are worth loading, and the genres take turns.
-async Task<List<Side>> FindPool(AudiusClient audius, Models models, int count)
+Task<List<Side>> FindPool(SetMaker maker, int count)
 {
-    if (Option("--ids") is { } ids)
-    {
-        List<Side> chosen = [];
-        foreach (var batch in ids.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct().Chunk(2))
-            chosen.AddRange((await Task.WhenAll(batch.Select(async id => await Load(audius, models, await audius.GetTrack(id), force: false, SetSeconds)))).OfType<Side>());
-        return chosen;
-    }
-
-    var genres = (Option("--genres") ?? "Hip-Hop/Rap,Pop,Techno").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-    var lists = (await Task.WhenAll(genres.Select(g => audius.Search(g, 60, 200))))
-        .Select(l => (Has("--shuffle") ? l.OrderBy(_ => Random.Shared.Next()) : l.AsEnumerable()).Take(40).ToList()).ToList();
-    Console.WriteLine($"Choosing from {lists.Sum(l => l.Count)} tracks in {genres.Length} genres.");
-    List<Side> pool = [];
-    HashSet<string> used = [];
-    // The usual mix of genres also gets two well-known songs that share a phrase. The builder decides if it uses them.
-    if (Option("--genres") is null && !Has("--no-wordplay"))
-    {
-        var known = Wordplay.Pairs.Where(p => p.InSets).ToArray();
-        var pair = known[Has("--shuffle") ? Random.Shared.Next(known.Length) : 0];
-        var tracks = await Task.WhenAll(audius.GetTrack(pair.Out), audius.GetTrack(pair.In));
-        pool.AddRange((await Task.WhenAll(tracks.Select(t => Load(audius, models, t, force: false, SetSeconds)))).OfType<Side>());
-        foreach (var t in tracks) used.Add(t.User.Name);
-    }
-    for (var round = 0; round < 3 * count && pool.Count < count + 3; round += 2)
-    {
-        List<AudiusTrack> batch = [];
-        for (var i = round; i < round + 2; i++)
-        {
-            var pick = lists[i % lists.Count].Select((t, place) => (Track: t, Rank: 0.05 * place + pool.Select(p => Rank(p.Track, t)).DefaultIfEmpty(0).Min()))
-                .Where(x => !used.Contains(x.Track.User.Name)).OrderBy(x => x.Rank).Select(x => x.Track).FirstOrDefault();
-            if (pick is null) continue;
-            batch.Add(pick);
-            used.Add(pick.User.Name); // one track for each artist
-        }
-        pool.AddRange((await Task.WhenAll(batch.Select(t => Load(audius, models, t, force: false, SetSeconds)))).OfType<Side>());
-    }
-    return pool;
+    static string[] Split(string list) => list.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    if (Option("--ids") is { } ids) return maker.LoadAll(Split(ids));
+    // The usual mix of genres also gets two well-known songs that share a phrase.
+    return maker.FindPool(Option("--genres") is { } genres ? Split(genres) : SetMaker.UsualGenres, count, Has("--shuffle"), wordplay: Option("--genres") is null && !Has("--no-wordplay"));
 }
 
-static double Rank(AudiusTrack a, AudiusTrack b)
-{
-    var stretch = new[] { 1, 2, 0.5 }.Min(r => Math.Abs(a.Bpm!.Value * r / b.Bpm!.Value - 1));
-    return (stretch > Planner.MaxStretch ? 5 : stretch * 20) + Math.Min(4, Keys.Distance(a.Key, b.Key));
-}
-
-async Task<(Side, Side, Plan)?> FindPair(AudiusClient audius, Models models)
+async Task<(Side, Side, Plan)?> FindPair(AudiusClient audius, SetMaker maker)
 {
     var trick = Option("--trick");
     if (Option("--out") is { } outId && Option("--in") is { } inId)
     {
-        var sides = await Task.WhenAll(new[] { outId, inId }.Select(async id => await Load(audius, models, await audius.GetTrack(id), force: true)));
+        var sides = await Task.WhenAll(new[] { outId, inId }.Select(async id => await maker.Load(await audius.GetTrack(id), force: true)));
         var plan = Planner.Best(sides[0]!, sides[1]!, trick)
             ?? throw new InvalidDataException(trick is null ? "These tracks are too short for a transition." : $"A {trick} does not work for these two tracks. Try without --trick.");
         return (sides[0]!, sides[1]!, plan);
@@ -294,7 +219,7 @@ async Task<(Side, Side, Plan)?> FindPair(AudiusClient audius, Models models)
     Console.WriteLine($"Audius offers {from.Count} suitable {genre} tracks{(ReferenceEquals(from, to) ? "" : $" and {to.Count} {target} tracks")} on the first page.");
 
     // The listed tempo and key put the most promising pairs first. Popular tracks come earlier in both lists.
-    var promising = from.SelectMany((a, i) => to.Select((b, j) => (A: a, B: b, Rank: Rank(a, b) + 0.05 * (i + j))))
+    var promising = from.SelectMany((a, i) => to.Select((b, j) => (A: a, B: b, Rank: SetMaker.Rank(a, b) + 0.05 * (i + j))))
         .Where(p => p.A.Id != p.B.Id && p.A.User.Name != p.B.User.Name).OrderBy(p => p.Rank);
     Dictionary<string, Side?> loaded = [];
     (Side One, Side Two, Plan Plan)? best = null;
@@ -305,7 +230,7 @@ async Task<(Side, Side, Plan)?> FindPair(AudiusClient audius, Models models)
         if (++tries > 6) break;
         await Task.WhenAll(new[] { a, b }.Where(t => !loaded.ContainsKey(t.Id)).ToList().Select(async t =>
         {
-            var side = await Load(audius, models, t, force: false);
+            var side = await maker.Load(t, force: false);
             lock (loaded) loaded[t.Id] = side;
         }));
         if (loaded[a.Id] is not { } one || loaded[b.Id] is not { } two || Planner.Best(one, two, trick) is not { } plan) continue;
@@ -322,25 +247,4 @@ async Task<(Side, Side, Plan)?> FindPair(AudiusClient audius, Models models)
         var tracks = await audius.Search(name, double.Parse(range[0]), double.Parse(range[^1]));
         return Has("--shuffle") ? [.. tracks.OrderBy(_ => Random.Shared.Next())] : tracks;
     }
-}
-
-async Task<Side?> Load(AudiusClient audius, Models models, AudiusTrack track, bool force, double maxSeconds = double.MaxValue)
-{
-    var bytes = await audius.Stream(track);
-    return await Task.Run(() =>
-    {
-        var audio = TrackAudio.Decode(bytes, maxSeconds);
-        var grid = models.Read(track.Id, audio, force ? null : beat => BeatGrid.LooksSteady(audio, beat)) is { } reading ? BeatGrid.Analyse(audio, reading) : null;
-        var steady = grid?.Steady == true;
-        Console.WriteLine($"  {track}: {(grid is null ? "" : $"{grid.Bpm:0.00} BPM (listed {track.Bpm:0.0}), voice in {grid.Vocals.DefaultIfEmpty().Average() * 100:0}% of it")}{(steady ? "" : force ? ", no steady beat, which may sound loose" : $"{(grid is null ? "" : ", ")}no steady beat, skipped")}");
-        return grid is not null && (steady || force) ? new Side(track, audio, grid) : null;
-    });
-}
-
-double Loudness(Side s, int beat, int beats)
-{
-    int from = Math.Max(0, (int)(s.Grid.TimeOf(beat) * s.Audio.SampleRate)), to = Math.Min(s.Audio.Length, (int)(s.Grid.TimeOf(beat + beats) * s.Audio.SampleRate));
-    double sum = 0;
-    for (var i = from; i < to; i++) sum += s.Audio.Left[i] * s.Audio.Left[i] + s.Audio.Right[i] * s.Audio.Right[i];
-    return Math.Sqrt(sum / (2.0 * Math.Max(1, to - from)));
 }

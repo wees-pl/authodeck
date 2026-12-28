@@ -1,7 +1,8 @@
 namespace AuthoDeck;
 
 /// <param name="Sections">The parts of the song, or null when nobody has looked for them.</param>
-public sealed record Side(AudiusTrack Track, TrackAudio Audio, BeatGrid Grid, IReadOnlyList<Section>? Sections = null)
+/// <param name="Key">The key found in the sound, or null when nobody has looked. Then the key listed by Audius counts.</param>
+public sealed record Side(AudiusTrack Track, TrackAudio Audio, BeatGrid Grid, IReadOnlyList<Section>? Sections = null, SongKey? Key = null)
 {
     public Section? SectionAt(int beat) => Sections?.FirstOrDefault(s => beat >= s.From && beat < s.To);
 
@@ -47,7 +48,7 @@ public static class Planner
     {
         var (g1, g2) = (one.Grid, two.Grid);
         var (ratio, stretch) = TempoFit(g1, g2);
-        var keySteps = Keys.Distance(one.Track.Key, two.Track.Key);
+        var keySteps = Keys.Distance(one, two);
         // A short loop has hardly any harmony, so clashing keys matter less while one plays.
         double typical1 = Typical(g1.BassDb), typical2 = Typical(g2.BassDb), level2 = Typical(g2.LevelDb);
         Plan? best = null;
@@ -63,10 +64,12 @@ public static class Planner
             var basis = technique.Base + Unmet(technique, "old", one, 0, 1, 0, genre: true) + Unmet(technique, "new", two, 0, 1, 0, genre: true)
                 + technique.Needs.Where(n => n.What == "key").Sum(n => n.Weight * Math.Clamp(keySteps - n.Max!.Value, 0, 3))
                 + technique.Needs.Where(n => n.What == "tempo" && Math.Abs(stretch) < n.Min).Sum(n => n.Weight);
+            // Some techniques begin their loop long before the change, so a short song may not have enough beats before it.
+            var needed = -technique.Needs.Where(n => n.Track == "old").Select(n => n.From).DefaultIfEmpty(0).Min();
             var entries = Places(two, step, before, exiting: false);
             foreach (var exit in Places(one, 1, before, exiting: true))
             {
-                if (exit < Lead || exit + overlap >= g1.Beats) continue;
+                if (exit < Lead || exit + before < needed || exit + overlap >= g1.Beats) continue;
                 var place = (double)exit / g1.Beats;
                 if (place > 0.95 || exitCosts is null && place < 0.25) continue;
                 if ((exitCosts is null ? Math.Max(0, 0.55 - place) * 8 : exitCosts(exit)) is not { } placeCost) continue;
@@ -78,7 +81,7 @@ public static class Planner
                     if (entry + (overlap + 64) * step >= g2.Beats) break;
                     var cost = basis + exitCost + OffPhrase(entry, two, (int)(before * step)) - (two.StartAt(after) is null ? 0 : Clean) + 5.0 * entry / g2.Beats
                         + 6 * Missing(g2.BassDb, after, after + (int)(32 * step), typical2)
-                        + Unmet(technique, "new", two, after, step, level2);
+                        + Unmet(technique, "new", two, after, step, level2, typical2);
                     double clash = 0, loose = 0;
                     if (!jump)
                     {
@@ -108,8 +111,9 @@ public static class Planner
     /// <param name="zero">The beat of the track where the new one takes over.</param>
     /// <param name="step">Beats of the track for each beat of the mix.</param>
     /// <param name="typical">The usual bass of the old track, or the usual loudness of the new one.</param>
+    /// <param name="usualBass">The usual bass of the new track.</param>
     /// <param name="genre">Look only at the genre, which is the same everywhere in the track.</param>
-    private static double Unmet(Technique technique, string track, Side side, int zero, double step, double typical, bool genre = false)
+    private static double Unmet(Technique technique, string track, Side side, int zero, double step, double typical, double? usualBass = null, bool genre = false)
     {
         var g = side.Grid;
         double cost = 0;
@@ -123,7 +127,7 @@ public static class Planner
                 "voice" when n.Min is { } min => n.Weight * Math.Max(0, min - Mean(g.Vocals, from, to)) / min,
                 "voice" => n.Weight * Math.Max(0, Mean(g.Vocals, from, to) - n.Max!.Value),
                 "word" => n.Weight * Math.Min(g.Vocals[from - 1], g.Vocals[from]),
-                "bass" => n.Weight * Missing(g.BassDb, from, to, typical),
+                "bass" => n.Weight * Missing(g.BassDb, from, to, usualBass ?? typical),
                 "energy" => Math.Clamp((typical - 3 - Landing()) * n.Weight, 0, 5),
                 // A real drop is at least 4 dB louder than the three bars before it, and not quiet itself.
                 "section" => side.Sections is null ? 0 : n.Weight * (1 - Share(n.Is!, from, to)),
@@ -181,7 +185,7 @@ public static class Planner
     private static double Missing(double[] bass, int from, int to, double typical) =>
         bass.AsSpan(from, Math.Min(to, bass.Length) - from).ToArray().Average(x => x > typical - 7 ? 0.0 : 1.0);
 
-    private static string Explain(Plan p, Side one, Side two, double stretch, double ratio, int keySteps, bool forced)
+    private static string Explain(Plan p, Side one, Side two, double stretch, double ratio, double keySteps, bool forced)
     {
         List<string> say = [];
         var technique = TechniqueLibrary.Get(p.Trick);
@@ -205,7 +209,7 @@ public static class Planner
                 say.Add("The place was chosen so that only one track has a voice during the overlap.");
             else say.Add("Nobody sings here, so the tracks can overlap.");
             if (technique.Says is { } says) say.Add(says);
-            say.Add(keySteps <= 1 ? "The keys fit." : keySteps == 2 ? "The keys are close enough for this overlap." : p.Overlap <= 16 ? "The keys do not fit, so the overlap is short." : "The keys do not fit, which may sound tense.");
+            say.Add(keySteps < 1.5 ? "The keys fit." : keySteps < 2.5 ? "The keys are close enough for this overlap." : p.Overlap <= 16 ? "The keys do not fit, so the overlap is short." : "The keys do not fit, which may sound tense.");
         }
         if (two.StartAt(p.Takeover) is { Kind: not SectionKind.Unknown } start)
             say.Add($"The new track takes over exactly where its {(start.Kind == SectionKind.BuildUp ? "build-up" : start.Kind.ToString().ToLowerInvariant())} starts.");
@@ -284,6 +288,12 @@ public static class Keys
         if (na < 0 || nb < 0) return a == b ? 0 : 2;
         return Math.Min((na - nb + 12) % 12, (nb - na + 12) % 12) + (ma == mb || na == nb ? 0 : 1);
     }
+
+    /// <summary>The steps between two songs. Keys found in the sound count with their chances, so this can lie between whole steps.</summary>
+    public static double Distance(Side a, Side b) => a.Key is { } x && b.Key is { } y ? SongKey.Distance(x, y) : Distance(a.Key?.Name ?? a.Track.Key, b.Key?.Name ?? b.Track.Key);
+
+    /// <summary>The number of a key on the Camelot wheel, 1 to 12, or 0 when the name is unknown.</summary>
+    public static int Number(string key) => Place(key).Number + 1;
 
     private static (int Number, bool Major) Place(string key) =>
         Array.IndexOf(Major, key) is var i and >= 0 ? (i, true) : (Array.IndexOf(Minor, key), false);

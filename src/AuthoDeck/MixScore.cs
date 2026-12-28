@@ -28,6 +28,9 @@ public sealed record DeckTrack(int Deck, string AudiusId, string Name, double Bp
     public double Speed(double mixBpm) => mixBpm * BeatsPerBeat / Bpm;
 }
 
+/// <summary>From this beat on, the lamp of a button is on or off. For buttons whose lamp says more than "pressed right now".</summary>
+public sealed record Lamp(string Control, double Beat, bool On);
+
 /// <summary>The new track enters at Enter, takes over at Swap, and the old track is gone at Gone. From and To are places in the list of tracks.</summary>
 public sealed record Transition(string Trick, double Enter, double Swap, double Gone, int From, int To, string Reason);
 
@@ -44,6 +47,10 @@ public sealed record MixScore(
     public string Reason => Transitions[0].Reason;
     public DeckTrack Deck1 => Tracks[0];
     public DeckTrack Deck2 => Tracks[1];
+
+    /// <summary>Only for the 3D deck. Buttons without an entry keep the usual lamp.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Lamp>? Lamps { get; init; }
 
     private readonly ILookup<string, Move> _byControl = Moves.OrderBy(m => m.Beat).ToLookup(m => m.Control);
 

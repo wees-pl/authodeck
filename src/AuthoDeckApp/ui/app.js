@@ -1,0 +1,190 @@
+// The window of AuthoDeck. C# keeps the state and sends all of it after every change, this page only shows it and passes clicks on.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter((c) => c != null)); return e; };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const MOMENTS = {
+  party: ['A whole night', 'Starts calm, builds to a peak and comes down again.'], 'warm-up': ['Warm-up', 'Calm songs and long, smooth blends.'], build: ['Build-up', 'Every song has more energy than the one before.'],
+  peak: ['Peak', 'The wildest songs, with drops and quick cuts.'], close: ['Closing', 'Comes down slowly to a calm end.'], off: ['Any', 'Only looks at how well the songs fit.'] };
+const KEYS = { flat: 'b', sharp: '#' }, shortKey = (k) => k ? k.replace(/ (flat|sharp)/, (_, s) => KEYS[s]).replace(' major', '').replace(' minor', 'm') : '';
+
+let state = null, making = false, open = null, shown = {};
+const reset = () => { open = null; };
+async function post(path, body) {
+  try { const r = await fetch(path, { method: 'POST', body: body && JSON.stringify(body) }); return r.ok; } catch { return false; }
+}
+
+// ---- state from C#
+new EventSource('/app/events').onmessage = (e) => { state = JSON.parse(e.data); show(); watchPreview(); };
+
+// Redraws a part only when its data changed, so that nothing jumps while a person reads or clicks.
+function part(name, data, draw) { const s = JSON.stringify(data); if (shown[name] === s) return; shown[name] = s; draw(); }
+function show() {
+  const { job, set, problem, wishes } = state, form = making || !set;
+  $('make').hidden = !form || (!set && !!job); $('set').hidden = form || !set; $('new').hidden = !set || making; $('back').hidden = !set;
+  $('job').hidden = !job; if (job) { $('jobname').textContent = job.name; $('notes').replaceChildren(...job.notes.map((n) => el('li', { textContent: n, title: n }))); }
+  $('problem').hidden = !problem; $('problem').firstElementChild.textContent = problem ?? '';
+  part('form', [state.genres, wishes], fillForm);
+  part('outputs', [state.outputs, wishes.speakers, wishes.headphones], fillOutputs);
+  $('last').hidden = !state.last; if (state.last) $('last').querySelector('p').textContent = state.last.join('\n');
+  part('saved', state.saved, drawSaved); part('used', state.used, drawUsed); drawBreak();
+  $('save').disabled = !!state.savedAs || !set; $('save').textContent = state.savedAs ? 'Saved' : 'Save set'; $('save').title = state.savedAs ?? '';
+  if (set) part('set', [set, state.audition, open, !!job], drawSet);
+  for (const b of document.querySelectorAll('[data-job]')) b.disabled = !!job;
+  $('best').disabled = $('moment2').disabled = !!job; $('make').querySelector('.main').disabled = !!job; $('last').querySelector('button').disabled = !!job;
+}
+
+// ---- a new set
+function fillForm() {
+  const w = state.wishes;
+  $('genres').replaceChildren(...state.genres.map((g) => el('label', {}, el('input', { type: 'checkbox', value: g, checked: w.genres.includes(g) }), el('span', { textContent: g }))));
+  $('songs').value = w.songs; $('count').textContent = w.songs; $('wordplay').checked = w.wordplay;
+  for (const id of ['moment', 'moment2']) { $(id).replaceChildren(...state.moments.map((m) => el('option', { value: m, textContent: MOMENTS[m]?.[0] ?? m }))); $(id).value = w.energy; }
+  hint();
+}
+const hint = () => { $('momenthint').textContent = MOMENTS[$('moment').value]?.[1] ?? ''; };
+$('moment').onchange = hint; $('songs').oninput = () => { $('count').textContent = $('songs').value; };
+$('make').onsubmit = async (e) => {
+  e.preventDefault(); const genres = [...$('genres').querySelectorAll('input:checked')].map((i) => i.value);
+  if (!genres.length) { $('genres').querySelector('input').focus(); return; }
+  if (await post('/app/make', { genres, songs: +$('songs').value, energy: $('moment').value, wordplay: $('wordplay').checked })) { making = false; open = null; show(); }
+};
+$('new').onclick = () => { making = true; show(); }; $('back').onclick = () => { making = false; show(); };
+$('last').querySelector('button').onclick = () => post('/app/open-last'); $('cancel').onclick = () => post('/app/cancel');
+$('problem').querySelector('button').onclick = () => post('/app/dismiss');
+
+// ---- saved sets
+function drawSaved() {
+  $('saved').hidden = !state.saved.length;
+  $('saved').querySelector('ul').replaceChildren(...state.saved.map((s) => {
+    const open = el('button', { type: 'button', title: s.songs.join('\n'), onclick: async () => { if (await post('/app/open-saved', { id: s.id })) { making = false; reset(); show(); } } }, el('b', { textContent: s.name }), el('small', { textContent: `${s.songs.length} songs, ${mmss(s.seconds)}` })); open.dataset.job = '';
+    const away = el('button', { type: 'button', className: 'quiet', textContent: 'Delete', ariaLabel: `Delete ${s.name}` });
+    away.onclick = () => { if (away.dataset.sure) return post('/app/delete-saved', { id: s.id }); away.dataset.sure = 1; away.textContent = 'Really delete?'; away.onblur = () => { delete away.dataset.sure; away.textContent = 'Delete'; }; };
+    return el('li', {}, open, away);
+  }));
+}
+const naming = (on) => { $('naming').hidden = !on; if (on) { const d = new Date(); $('name').value = `Set of ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${d.toTimeString().slice(0, 5)}`; nameHint(); $('name').focus(); $('name').select(); } };
+const nameHint = () => { const same = state.saved.some((s) => s.name.toLowerCase() === $('name').value.trim().toLowerCase()); $('naming').querySelector('p').textContent = same ? 'This replaces the saved set with the same name.' : ''; };
+$('save').onclick = () => naming($('naming').hidden); $('name').oninput = nameHint; $('naming').querySelector('[type=button]').onclick = () => naming(false);
+$('naming').onsubmit = async (e) => { e.preventDefault(); if (await post('/app/save', { name: $('name').value })) naming(false); else $('name').focus(); };
+
+// ---- what was used
+const took = (s) => s < 10 ? `${s.toFixed(1)} s` : s < 100 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
+function drawUsed() {
+  const u = state.used; $('nothing').hidden = !!u.models.length; $('used').querySelector('table').hidden = !u.models.length;
+  $('tokens').textContent = `Claude: ${u.tokens} tokens. AuthoDeck does not call Claude or any other paid AI.`;
+  $('used').querySelector('tbody').replaceChildren(...u.models.map((m) => el('tr', {}, el('td', {}, el('b', { textContent: m.name }), el('small', { textContent: `${m.purpose}. ${m.licence} licence.` })), el('td', { textContent: m.runs }), el('td', { textContent: took(m.seconds) }))));
+  $('songsused').textContent = `${u.songs} ${u.songs === 1 ? 'song' : 'songs'} streamed from Audius, ${Math.round(u.megabytes)} MB. Everything here counts from the moment you opened AuthoDeck. A song that was read before needs no model again.`;
+}
+$('usage').onclick = () => $('used').showModal();
+$('used').onclick = (e) => { if (e.target === $('used')) $('used').close(); };
+
+// ---- background mode
+let peek = false, was = false;
+function drawBreak() {
+  const b = state.pause; if (!b.on) peek = false; document.body.classList.toggle('ambient', b.on && !peek); document.body.classList.toggle('resting', b.on);
+  $('break').textContent = b.on ? (b.waitsAt == null ? 'End the background' : 'Back to the set') : b.wanted ? 'Cancel background' : 'Background'; $('break').className = b.on ? 'main' : 'quiet';
+  $('showset').hidden = !b.on || !state.set; $('showset').textContent = peek ? 'Hide the set' : 'Show the set'; $('showset').setAttribute('aria-pressed', peek);
+  $('addsong').hidden = $('showset').hidden || peek; if (was !== b.on) { was = b.on; $('where').value = b.on ? 'next' : 'end'; } // the break is the time to change what comes next
+  $('waits').textContent = b.on ? (b.waitsAt == null ? '' : `The set waits at ${mmss(b.waitsAt)}`) : b.wanted ? 'Getting calm music ready' : ''; $('waits').title = b.wanted ? b.note ?? '' : '';
+}
+$('break').onclick = () => post(state.pause.on || state.pause.wanted ? '/app/end-break' : '/app/break'); $('addsong').onclick = () => { peek = true; making = false; show(); $('words').scrollIntoView({ block: 'center' }); $('words').focus(); };
+$('showset').onclick = () => { peek = !peek; drawBreak(); };
+// The deck turns slowly to both sides, like a scene and not like a tool.
+let turned = false;
+setInterval(() => {
+  const l = live(); if (!l?.room) return; const on = document.body.classList.contains('ambient'), { orbit, calm } = l.room, page = $('deck').contentDocument.documentElement;
+  page.classList.toggle('ambient', on); if (on !== turned) { turned = on; if (!calm) { orbit.autoRotate = on; orbit.autoRotateSpeed = .35; } l.room.frame('deck'); }
+  if (on && !calm) { const a = orbit.getAzimuthalAngle(); if (a > .55) orbit.autoRotateSpeed = Math.abs(orbit.autoRotateSpeed); else if (a < -.75) orbit.autoRotateSpeed = -Math.abs(orbit.autoRotateSpeed); }
+}, 200);
+
+// ---- the set
+$('best').onclick = () => post('/app/best-order');
+$('moment2').onchange = async () => { if (!await post('/app/energy', { energy: $('moment2').value })) $('moment2').value = state.wishes.energy; };
+
+const goTo = (beat) => { if (!state.pause.on) post(`/seek?beat=${beat}`); }; // the background music has no songs in this list
+const LANE = { 1: 12, 2: 40 }, COLOR = { 1: 'var(--d1)', 2: 'var(--d2)' };
+const svg = (html, box) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${html}</svg>`; return t.content.firstChild; };
+const icon = (d) => svg(`<path d="${d}"/>`, '0 0 16 16');
+const straight = (deck, first, last) => svg(`<path d="M${LANE[deck]} ${first ? 26 : 0}V${last ? 74 : 100}" stroke="${COLOR[deck]}" ${first || last ? 'stroke-linecap="round"' : ''}/>`, '0 0 52 100');
+let cross = 0;
+const crossing = (from, to) => { const id = `x${cross++}`; return svg(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset=".35" stop-color="${COLOR[from]}"/><stop offset=".65" stop-color="${COLOR[to]}"/></linearGradient><path d="M${LANE[from]} 0C${LANE[from]} 60 ${LANE[to]} 40 ${LANE[to]} 100" stroke="url(#${id})"/>`, '0 0 52 100'); };
+
+function drawSet() {
+  const { songs, transitions, seconds } = state.set, ids = songs.map((s) => s.id), focus = document.activeElement?.dataset?.at;
+  $('sum').textContent = `${songs.length} songs, ${mmss(seconds)}`;
+  const move = (i, to) => { const next = [...ids]; next.splice(to, 0, next.splice(i, 1)[0]); post('/app/order', { ids: next }); };
+  $('songs2').replaceChildren(...songs.flatMap((s, i) => {
+    const edit = (label, d, act, off, at) => { const b = el('button', { onclick: act, title: label, ariaLabel: `${label}: ${s.title}` }, icon(d)); b.dataset.at = `${at}${s.id}`; if (off) b.disabled = true; else b.dataset.job = ''; return b; };
+    const go = el('button', { onclick: () => goTo(i ? s.beat - 16 : 0), title: 'Go to this song' }, el('b', { textContent: s.title }), el('small', { textContent: s.artist }));
+    const row = el('li', { className: 'song', draggable: !state.job }, straight(s.deck, i === 0, i === songs.length - 1), go,
+      el('div', { className: 'facts', title: s.key ? `Key: ${s.key}${s.keySure ? '' : ', only a guess'}` : '' }, el('b', { textContent: `${s.bpm.toFixed(s.bpm % 1 > .05 && s.bpm % 1 < .95 ? 1 : 0)} BPM` }), [s.camelot ? s.camelot + (s.keySure ? '' : '?') : shortKey(s.key), `energy ${Math.round(s.energy)}`].filter(Boolean).join(', ')),
+      el('div', { className: 'edit' }, edit('Move up', 'M8 13V3M4 7l4-4 4 4', () => move(i, i - 1), i === 0, 'up'), edit('Move down', 'M8 3v10M4 9l4 4 4-4', () => move(i, i + 1), i === songs.length - 1, 'dn'),
+        edit('Remove', 'M4 4l8 8M12 4l-8 8', () => post('/app/order', { ids: ids.filter((x) => x !== s.id) }), songs.length < 3, 'rm')));
+    row.dataset.song = i; drag(row, i, move);
+    return i < transitions.length ? [row, joint(transitions[i], i, s, songs[i + 1])] : [row];
+  }));
+  if (focus) document.querySelector(`[data-at="${CSS.escape(focus)}"]`)?.focus(); now = null; follow();
+}
+
+function joint(t, i, one, two) {
+  const a = state.audition?.place === i ? state.audition : null, isOpen = open === i;
+  const head = el('button', { ariaExpanded: isOpen, onclick: () => { open = isOpen ? null : i; if (state.audition) post('/app/close-versions'); show(); } }, el('strong', { textContent: t.name }), el('time', { textContent: mmss(t.at) }));
+  if (t.picked) head.append(el('small', { textContent: 'Your choice' })); head.dataset.at = `t${i}`;
+  const li = el('li', { className: 'joint' }, crossing(one.deck, two.deck), head); li.dataset.joint = i; if (!isOpen) return li;
+  const rest = straight(two.deck); rest.classList.add('rest'); li.append(rest);
+  const more = el('div', { className: 'more' }), job = (props, at) => { const b = el('button', { className: 'quiet', ...props }); b.dataset.job = ''; b.dataset.at = at; return b; };
+  if (!a) more.append(el('p', { textContent: t.reason }), el('div', { className: 'row' }, el('button', { className: 'quiet', textContent: 'Go to it', onclick: () => goTo(Math.max(0, t.beat - 16)) }),
+    job({ textContent: 'Try other versions', onclick: () => post('/app/offer', { place: i }) }, `o${i}`), t.picked ? job({ textContent: 'Let AuthoDeck choose', onclick: () => post('/app/release', { place: i }) }, `r${i}`) : null));
+  else more.append(...a.versions.map((v, n) => {
+    const on = a.hearing === n, hear = el('button', { className: 'quiet', textContent: on ? 'Stop' : `Listen, ${Math.round(v.seconds)} s`, onclick: () => post(on ? '/app/hush' : '/app/hear', on ? {} : { version: n }) }); hear.dataset.at = `h${n}`;
+    const box = el('div', { className: 'version' }, el('h3', { textContent: v.name }, v.inUse || v.isNew ? el('em', { textContent: v.inUse ? 'in the set now' : 'new, nobody has judged it yet' }) : null), el('p', { textContent: v.reason }),
+      el('div', { className: 'row' }, hear, job({ textContent: v.inUse ? 'Keep this one' : 'Use this one', onclick: () => post('/app/take', { version: n }) }, `u${n}`))); box.dataset.on = on; return box;
+  }), el('div', { className: 'row' }, el('button', { className: 'quiet', textContent: 'Close versions', onclick: () => post('/app/close-versions') })));
+  li.append(more); return li;
+}
+// C# does not announce that a preview came to its end.
+let endTimer; const watchPreview = () => { clearTimeout(endTimer); const a = state?.audition; if (a?.hearing != null) endTimer = setTimeout(() => post('/app/hush'), a.versions[a.hearing].seconds * 1000 + 100); };
+
+let dragged = null;
+function drag(row, i, move) {
+  row.ondragstart = (e) => { dragged = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', state.set.songs[i].title); row.classList.add('dragging'); };
+  row.ondragend = () => { dragged = null; row.classList.remove('dragging'); };
+  row.ondragover = (e) => { if (dragged === null || dragged === i) return; e.preventDefault(); const r = row.getBoundingClientRect(); row.dataset.over = e.clientY < r.top + r.height / 2 ? 'before' : 'after'; };
+  row.ondragleave = () => delete row.dataset.over;
+  row.ondrop = (e) => { e.preventDefault(); const after = row.dataset.over === 'after'; delete row.dataset.over; if (dragged === null) return; let to = i + (after ? 1 : 0); if (to > dragged) to--; if (to !== dragged) move(dragged, to); };
+}
+
+// ---- more songs
+let typing, asked = 0;
+const found = (...items) => $('found').replaceChildren(...items), say = (text) => found(el('p', { textContent: text }));
+$('words').oninput = () => { clearTimeout(typing); const words = $('words').value.trim(); if (words.length < 2) { asked++; found(); return; } typing = setTimeout(() => search(words), 350); };
+async function search(words) {
+  const mine = ++asked; let list; try { const r = await fetch(`/app/search?words=${encodeURIComponent(words)}`); if (!r.ok) throw 0; list = await r.json(); } catch { if (mine === asked) say('Audius did not answer. Check the internet connection and try again.'); return; }
+  if (mine !== asked) return; if (!list.length) { say('No songs with these words. Try only the artist or only the title.'); return; }
+  found(...list.slice(0, 12).map((s) => { const has = state.set?.songs.some((x) => x.id === s.id), b = el('button', { onclick: async () => { if (await post('/app/add', { id: s.id, next: $('where').value === 'next' })) { $('words').value = ''; found(); } } },
+    el('span', {}, el('b', { textContent: s.title }), el('small', { textContent: [s.artist, s.genre].filter(Boolean).join(', ') })), el('small', { textContent: has ? 'in the set' : `${s.bpm ? `${Math.round(s.bpm)} BPM, ` : ''}${mmss(s.seconds)}` }));
+    if (has) b.disabled = true; else { b.dataset.job = ''; b.disabled = !!state.job; } return el('li', {}, b); }));
+}
+
+// ---- outputs
+function fillOutputs() {
+  for (const id of ['speakers', 'headphones']) {
+    const wanted = state.wishes[id], names = [...new Set(state.outputs)]; if (wanted && !names.includes(wanted)) names.push(wanted);
+    $(id).replaceChildren(el('option', { value: '', textContent: 'Same as the Mac' }), ...names.map((n) => el('option', { value: n, textContent: state.outputs.includes(n) ? n : `${n} (not connected)` }))); $(id).value = wanted ?? '';
+    if (!navigator.platform.startsWith('Mac')) $(id).options[0].textContent = 'Same as the computer';
+    $(id).onchange = () => post('/app/outputs', { speakers: $('speakers').value || null, headphones: $('headphones').value || null });
+  }
+}
+addEventListener('focus', () => post('/app/find-outputs')); // headphones may have been plugged in
+
+// ---- where the mix is, read from the deck next door
+let now = null; const live = () => { try { return $('deck').contentWindow.live; } catch { return null; } };
+function follow() {
+  const beat = state?.pause.on ? state.pause.waitsAtBeat : live()?.beat; if (beat == null || !state?.set) return;
+  const { songs, transitions } = state.set, t = transitions.findIndex((x, i) => beat >= x.beat && beat < Math.max(x.swap, x.beat + 8)), s = songs.findLastIndex((x) => beat >= x.beat), key = `${s}/${t}`;
+  if (key === now) return; now = key;
+  for (const r of $('songs2').children) r.setAttribute('aria-current', r.dataset.song != null ? +r.dataset.song === s : +r.dataset.joint === t);
+}
+setInterval(follow, 250);
+const ready = setInterval(() => { if (live()) { clearInterval(ready); live().room.frame('deck', true); } }, 100); // start with the whole deck in view
+addEventListener('keydown', (e) => { if (e.key !== ' ' || e.target.closest('button, input, select')) return; e.preventDefault(); post(live()?.playing ? '/pause' : '/play'); });

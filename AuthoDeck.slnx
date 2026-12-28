@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AuthoDeck/AuthoDeck.csproj" />
+    <Project Path="src/AuthoDeckApp/AuthoDeckApp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AuthoDeck.Checks/AuthoDeck.Checks.csproj" />

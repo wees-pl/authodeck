@@ -134,24 +134,6 @@ public static class Wordplay
     public static TrackAudio Boost(TrackAudio audio, WordplayCut cut, double bpm) =>
         VoiceBoost.Apply(audio, cut.Loop, cut.Loop + cut.Tease.Steps.Max(s => s.Loop) * 60 / bpm, cut.Tease.Boost);
 
-    /// <summary>
-    /// For sets: the new track with more gain at its start, which slowly goes away. A set gives every track the same average loudness,
-    /// so a quiet start would feel like a step down after the loop.
-    /// </summary>
-    public static TrackAudio Welcome(TrackAudio audio, WordplayCut cut, double bpm, double gain)
-    {
-        const int hold = 32, release = 64; // beats
-        float[] left = [.. audio.Left], right = [.. audio.Right];
-        double rate = audio.SampleRate, beat = 60 / bpm * rate, start = cut.In * rate;
-        for (var i = 0; i < Math.Min(left.Length, (int)(start + (hold + release) * beat)); i++)
-        {
-            var g = (float)Math.Pow(gain, 1 - Math.Clamp(((i - start) / beat - hold) / release, 0, 1));
-            left[i] *= g;
-            right[i] *= g;
-        }
-        return new TrackAudio { SampleRate = audio.SampleRate, Left = left, Right = right };
-    }
-
     /// <summary>Adds the shrinking loop to a clean cut. The planner calls this for plans from FindLoop.</summary>
     public static MixScore PlaceLoop(MixScore score, WordplayCut cut)
     {

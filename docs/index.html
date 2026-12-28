@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>AuthoDeck</title>
-<meta name="claude:search" content="Landing page for AuthoDeck, a C# program that mixes music by itself and shows every move on a 3D DJ controller. Visitors play nine DJ transitions with sound, turn the knobs of the 3D deck while the mix runs, compare tempos and keys to see which of them wins, lift the deck apart, and copy the commands to run it. Black and bright blue with orange. Product page, project site, auto DJ.">
+<meta name="claude:search" content="Landing page for AuthoDeck, a C# program that mixes music by itself and shows every move on a 3D DJ controller. Visitors play eleven DJ transitions with sound, turn the knobs of the 3D deck while the mix runs, compare tempos and keys to see which of them wins, lift the deck apart, and copy the commands to run it. Black and bright blue with orange. Product page, project site, auto DJ.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Automatic DJ mixing you can watch: it picks the transition and performs it on a 3D DJ controller. C#, .NET.">
 <meta property="og:title" content="AuthoDeck: it mixes the set, you stay its author">
@@ -18,7 +18,7 @@
 <link rel="canonical" href="https://apps.wees.pl/authodeck/">
 <link rel="icon" type="image/png" href="img/icon.png">
 <link rel="preload" href="lib/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -56,7 +56,7 @@
       <div id="tip" role="status" hidden></div>
       </div>
       <div class="meta"><p id="one"></p><p id="two"></p><p id="clock"></p></div>
-      <div class="picker" role="group" aria-label="Transition" id="picker"></div>
+      <div class="rack"><div class="picker" role="group" aria-label="Transition" id="picker"></div><button type="button" id="more" hidden></button></div>
       <p class="small">Every turn of a knob, push of a fader and press of a button here was planned by AuthoDeck's C# code. The three songs are ours and made up: your browser calculates every note, so nothing here is a recording. The wheels turn only to show which deck is playing: on the real DDJ-FLX4 they have no motor.</p>
     </div>
   </div>
@@ -66,8 +66,8 @@
 <section id="transitions" class="paper">
   <div class="wrap">
     <div class="split">
-      <h2>Nine ways out of a song</h2>
-      <p>Orange is the old song and blue is the new one. Pale is how loud it is, and solid is its bass. Good transitions rarely let two basslines play at once. Press one to see and hear it on the deck. These are nine of the 28 the program knows.</p>
+      <h2>Eleven ways out of a song</h2>
+      <p>Orange is the old song and blue is the new one. Pale is how loud it is, and solid is its bass. Good transitions rarely let two basslines play at once. Press one to see and hear it on the deck. These are eleven of the 30 the program knows.</p>
     </div>
     <div class="ways" id="ways"></div>
   </div>
@@ -106,14 +106,14 @@
       <p>C# on .NET. The models run on your computer, and the sound stays in memory.</p>
     </div>
     <ol class="steps">
-      <li style="--c:var(--orange)"><div><h3>It listens for the beat, the voice and the parts</h3><p>One model finds the beats and the first beat of each bar. Another finds where somebody sings. A third finds the parts of the song, such as the build-up and the drop. Bass, loudness and how late the drums are get measured.</p></div>
+      <li style="--c:var(--orange)"><div><h3>It listens for the beat, the voice, the parts and the key</h3><p>One model finds the beats and the first beat of each bar. Another finds where somebody sings. A third finds the parts of the song, such as the build-up and the drop, and a fourth finds the key. Bass, loudness and how late the drums are get measured.</p></div>
 <pre tabindex="0"><b>BeatGrid.cs</b>, shortened
 double   Bpm
 int      FirstPhrase   // beat number, 0-31
 double[] BassDb        // loudness of the bass in each beat
 double[] Vocals        // 0 = no voice, 1 = clear voice
 double[] ClickMs       // how late the drums are</pre></li>
-      <li style="--c:var(--orange)"><div><h3>Every mistake has a price</h3><p>The planner tries all 28 transitions at every sensible exit and entry. It adds up what listeners notice, such as two voices at once, clashing keys or a missing bassline.</p></div>
+      <li style="--c:var(--orange)"><div><h3>Every mistake has a price</h3><p>The planner tries all 30 transitions at every sensible exit and entry. It adds up what listeners notice, such as two voices at once, clashing keys or a missing bassline.</p></div>
 <pre tabindex="0"><b>Planner.cs</b>
 cost += 6 * loose / overlap + Math.Abs(stretch) * 40
       + 0.06 * (overlap - 0.75 * technique.Looped)
@@ -127,7 +127,7 @@ cost += 6 * loose / overlap + Math.Abs(stretch) * 40
 { "control": "ch2.eq_low",
   "beat": -1, "length": 1, "from": 0, "to": 0.5,
   "say": "...and bring the new bass in, in one motion." }</pre></li>
-      <li style="--c:var(--blue)"><div><h3>Two readers share one score</h3><p>The mixer turns the moves into sound and the 3D deck turns them into motion, so what you see is what you hear. A person could follow the same score by hand, and that is the plan for a guide mode.</p></div>
+      <li style="--c:var(--blue)"><div><h3>Two readers share one score</h3><p>The mixer turns the moves into sound and the 3D deck turns them into motion, so what you see is what you hear. Even the loudness of the songs is matched with the TRIM knobs. A person could follow the same score by hand, and that is the plan for a guide mode.</p></div>
 <pre tabindex="0"><b>DeckMixer.cs</b>
 _bassTarget = Gain(score.ValueAt($"{name}.eq_low", beat));
 
@@ -178,6 +178,11 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
   Version 3, 31 seconds
   Taken: vocal-loop-drop</pre>
     </div>
+    <div class="split app">
+      <h2>All of it in one window</h2>
+      <p>The desktop app shows the set, the deck and what comes next. Try other versions of a transition, add a song while it plays, and save the set to hear the same mix again. For a break it fades to calm music, then goes on exactly where it stopped.</p>
+    </div>
+    <figure><img src="img/app.webp" alt="The desktop app: the songs of a set on the left, the 3D deck with its timeline on the right" width="1480" height="920" loading="lazy"><figcaption class="small">The song names in this picture are made up. In the app the songs come from Audius.</figcaption></figure>
   </div>
 </section>
 
@@ -185,9 +190,9 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
   <div class="wrap">
     <h2>What to know before you try it</h2>
     <dl class="facts">
-      <div><dt>It is an early prototype</dt><dd>It runs from the command line and shows the deck in your browser. The desktop app and the guide mode come later. So far it has been tried on a Mac only.</dd></div>
+      <div><dt>It is an early prototype</dt><dd>There is a first desktop app, and a terminal program with more options. The guide mode comes later. So far it has been tried on a Mac only.</dd></div>
       <div><dt>Music comes from Audius</dt><dd>You need no files and no account. The program is meant for private use. Anything beyond that, such as playing in public or sharing a recorded mix, could need extra permission from Audius and the artists.</dd></div>
-      <div><dt>It can misjudge a song</dt><dd>Keys come from Audius and are sometimes wrong. The start of a phrase is an estimate, and a lead synth can pass for a voice.</dd></div>
+      <div><dt>It can misjudge a song</dt><dd>It finds the key of about 7 songs in 10 exactly. The start of a phrase is an estimate, and a lead synth can pass for a voice.</dd></div>
       <div><dt>Some songs are skipped</dt><dd>Live recordings and loose lo-fi without one steady tempo are left out. It cannot change the key of a song yet.</dd></div>
       <div><dt>The code is free, the brands are not ours</dt><dd>This is an independent showcase, not connected with Audius, AlphaTheta or Serato. The MIT licence covers the code only. For anything beyond private use, not only selling, make your own agreements about the music, the Audius service and the brands on the deck.</dd></div>
     </dl>
@@ -198,7 +203,7 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
   <div class="wrap maker">
     <div>
       <h2>Run it</h2>
-      <p>You need the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. The third line finds a pop and a house song that fit, plays them and opens the deck.</p>
+      <p>You need the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. The first four lines build and open the app on a Mac. The rest is the terminal program: it finds a pop and a house song that fit, plays them and opens the deck.</p>
       <ul>
         <li>The last line builds a set of five and lets you choose each transition.</li>
         <li><code>--devices</code> lists your speakers and headphones, and <code>--cue 1</code> sends the previews to number 1.</li>
@@ -209,7 +214,11 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
     <div class="shell">
       <button class="button" id="copy" type="button">Copy</button>
 <pre id="cmd" tabindex="0">git clone https://github.com/wees-pl/authodeck.git
-cd authodeck/src/AuthoDeck
+cd authodeck/src/AuthoDeckApp
+./make-mac-app.sh
+open AuthoDeck.app
+
+cd ../AuthoDeck
 dotnet run -c Release -- --genre Pop --to House --deck
 dotnet run -c Release -- --set 5 --preflight --deck</pre>
     </div>
@@ -223,6 +232,6 @@ dotnet run -c Release -- --set 5 --preflight --deck</pre>
     <p class="links"><a href="https://github.com/wees-pl/authodeck">Code</a><a href="https://github.com/wees-pl/authodeck/issues">Issues</a><a href="https://apps.wees.pl/">More projects</a></p>
   </div>
 </footer>
-<script type="module" src="page.js"></script>
+<script type="module" src="page.js?v=3"></script>
 </body>
 </html>

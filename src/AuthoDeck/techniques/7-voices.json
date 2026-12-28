@@ -1,0 +1,55 @@
+[
+  {
+    "id": "voice-over-beat",
+    "name": "Old voice over the new beat",
+    "sources": ["fake-love--bota", "stronger--carry-us-away"],
+    "trusted": true,
+    "style": "build",
+    "base": 2.5,
+    "before": 32,
+    "after": 0,
+    "says": "The old music stops, but its voice keeps going alone over the new beat. Then the voice echoes away and the new track takes over. (Creator idea: B.O.T.A. after Fake Love.)",
+    "needs": [
+      { "what": "voice", "track": "old", "from": -32, "to": -2, "min": 0.7, "weight": 10 },
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0.1, "weight": 10 },
+      { "what": "bass", "track": "new", "from": -32, "to": 0, "weight": 5 },
+      { "what": "key", "track": "new", "max": 1, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "deck1.music", "beat": -32, "length": 0.05, "from": 1, "to": 0, "say": "Switch the old music off. Only its voice stays." },
+      { "control": "ch2.fader", "beat": -32, "length": 0.05, "from": 0, "to": 1, "say": "Open the new track on the same beat, so the voice gets a new beat under it." },
+      { "control": "ch2.eq_mid", "beat": -31, "length": 1, "from": 0.5, "to": 0.4, "say": "Turn the new mids down a little to leave room for the voice." },
+      { "control": "fx.on", "beat": -4, "length": 0.5, "from": 0, "to": 1, "say": "Echo on the voice for its last words." },
+      { "control": "ch2.eq_mid", "beat": -2, "length": 2, "from": 0.4, "to": 0.5, "say": "Bring the new mids back." },
+      { "control": "ch1.fader", "beat": -0.5, "length": 0.5, "from": 1, "to": 0, "say": "Close the old fader. The echo carries the voice out." },
+      { "control": "fx.on", "beat": 4, "length": 0.5, "from": 0, "to": 1, "say": "Echo off." }
+    ]
+  },
+  {
+    "id": "new-voice-first",
+    "name": "New voice over the old beat",
+    "sources": ["drop-it-low--dirt-off-your-shoulder", "insomnia--bad-habits"],
+    "trusted": true,
+    "style": "build",
+    "base": 2.5,
+    "before": 32,
+    "after": 0,
+    "says": "The voice of the new track comes first, alone over the old beat. Everyone recognises it, and then its own music drops. (Creator ideas: Dirt Off Your Shoulder after Drop It Low, Bad Habits after Insomnia.)",
+    "needs": [
+      { "what": "voice", "track": "new", "from": -32, "to": 0, "min": 0.7, "weight": 10 },
+      { "what": "voice", "track": "old", "from": -32, "to": 0, "max": 0.1, "weight": 10 },
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 5 },
+      { "what": "lift", "track": "new", "weight": 3 },
+      { "what": "energy", "track": "new", "weight": 1 },
+      { "what": "key", "track": "new", "max": 1, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "deck2.music", "beat": -36, "length": 0.05, "from": 1, "to": 0, "say": "Switch the music of the new track off before anyone hears it." },
+      { "control": "ch2.fader", "beat": -32, "length": 0.05, "from": 0, "to": 1, "say": "Open the new channel. Only its voice sings, over the old beat." },
+      { "control": "ch1.eq_mid", "beat": -31, "length": 1, "from": 0.5, "to": 0.4, "say": "Turn the old mids down a little to leave room for the voice." },
+      { "control": "ch1.eq_low", "beat": -4, "length": 0.25, "from": 0.5, "to": 0, "say": "Take the old bass out for the last bar." },
+      { "control": "deck2.music", "beat": -0.05, "length": 0.05, "from": 0, "to": 1, "say": "Switch the new music on. The song drops under its own voice." },
+      { "control": "ch1.fader", "beat": -0.1, "length": 0.1, "from": 1, "to": 0, "say": "Close the old fader at the same moment." }
+    ]
+  }
+]

@@ -8,8 +8,9 @@ public static class DeckMixer
     /// <summary>Below this speed change the pitch simply follows the tempo. That is hard to hear and keeps the sound untouched.</summary>
     private const double KeyLockFrom = 0.015;
 
-    /// <summary>A track with its loudness correction, like the trim knob.</summary>
-    public sealed record Source(TrackAudio Audio, BeatGrid Grid, double Trim);
+    /// <summary>A track with its loudness correction, which <see cref="TrimKnob"/> turns into moves of the TRIM knob.</summary>
+    /// <param name="Welcome">Extra gain at the start of the track, which slowly goes away.</param>
+    public sealed record Source(TrackAudio Audio, BeatGrid Grid, double Trim, double Welcome = 1);
 
     /// <param name="BassDb">Bass level of the old and new track before, entering, after the swap and finished.</param>
     /// <param name="HitOffsetMs">How far apart the drum hits are while both tracks play. Null when they never overlap or one has no clear drums.</param>
@@ -21,6 +22,8 @@ public static class DeckMixer
 
     public static Result Render(MixScore score, IReadOnlyList<Source> sources)
     {
+        score = TrimKnob.Show(score, sources);
+        sources = StemPlay.Apply(score, sources);
         var frames = (int)(score.SecondsAt(score.Beats) * SampleRate);
         var mix = new float[frames * 2];
         var tapes = new Tape[score.Tracks.Count];
@@ -30,7 +33,7 @@ public static class DeckMixer
         {
             var track = score.Tracks[t];
             var tape = tapes[t] = Play(score, track, sources[t], frames);
-            Channel channel = new($"ch{track.Deck}", tape, sources[t].Trim);
+            Channel channel = new($"ch{track.Deck}", tape);
             var echo = new Effects(track.Deck);
             // The echo rings on after the track, so each deck is followed for eight more beats.
             var length = Math.Min(frames - tape.First, tape.Left.Length + (int)(8 * 60 / score.BpmAt(track.ToBeat) * SampleRate));
@@ -84,7 +87,7 @@ public static class DeckMixer
                 db[0, q] = Bass(one, edges[q], edges[q + 1]);
                 db[1, q] = Bass(two, edges[q], edges[q + 1]);
             }
-            checks.Add(new Check(db, t.Gone - t.Enter >= 4 ? HitOffset(score, t, one, two) : null, one.Locked || two.Locked));
+            checks.Add(new Check(db, t.Gone - t.Enter >= 4 && !StemPlay.VoiceAlone(score, t) ? HitOffset(score, t, one, two) : null, one.Locked || two.Locked));
         }
         return new Result(mix, peak * gain, checks, meter.Lamps());
 
@@ -174,11 +177,11 @@ public static class DeckMixer
         }
     }
 
-    private sealed class Channel(string name, Tape tape, double trim)
+    private sealed class Channel(string name, Tape tape)
     {
         private readonly BassSplit _lowL = new(SampleRate), _lowR = new(SampleRate), _highL = new(SampleRate, 4000), _highR = new(SampleRate, 4000);
         private readonly Sweep _filterL = new(), _filterR = new();
-        private double _fader, _bass, _mid, _high, _faderTarget, _bassTarget, _midTarget, _highTarget;
+        private double _trim, _fader, _bass, _mid, _high, _faderTarget, _bassTarget, _midTarget, _highTarget;
         private bool _started;
 
         /// <summary>The sound of this moment before the fader, for the level lamps.</summary>
@@ -186,7 +189,8 @@ public static class DeckMixer
 
         public void Set(MixScore score, double beat)
         {
-            _faderTarget = Math.Pow(score.ValueAt($"{name}.fader", beat), 1.5) * trim;
+            _trim = TrimKnob.Gain(score.ValueAt($"{name}.trim", beat));
+            _faderTarget = Math.Pow(score.ValueAt($"{name}.fader", beat), 1.5) * _trim;
             _bassTarget = Gain(score.ValueAt($"{name}.eq_low", beat));
             _midTarget = Gain(score.ValueAt($"{name}.eq_mid", beat));
             _highTarget = Gain(score.ValueAt($"{name}.eq_hi", beat));
@@ -206,7 +210,7 @@ public static class DeckMixer
             _high += (_highTarget - _high) * 0.005;
             var (bl, l) = Side(_lowL, _highL, _filterL.Next(i < tape.Left.Length ? tape.Left[i] : 0));
             var (br, r) = Side(_lowR, _highR, _filterR.Next(i < tape.Right.Length ? tape.Right[i] : 0));
-            Power = ((bl + l) * (bl + l) + (br + r) * (br + r)) / 2 * trim * trim;
+            Power = ((bl + l) * (bl + l) + (br + r) * (br + r)) / 2 * _trim * _trim;
             (bl, l, br, r) = (bl * _fader, l * _fader, br * _fader, r * _fader);
             return (bl + l, br + r, (bl * bl + br * br) / 2);
         }

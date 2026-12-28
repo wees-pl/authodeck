@@ -16,7 +16,7 @@ namespace AuthoDeck;
 public static class Preflight
 {
     private const int Versions = 3;
-    private const double Enough = 8;     // seconds of listening that make a choice count
+    public const double Enough = 8;      // seconds of listening that make a choice count
     private const double MaxExtraCost = 12; // versions much worse than the best one are not worth hearing
 
     /// <param name="sides">The tracks in playing order.</param>
@@ -37,10 +37,8 @@ public static class Preflight
         for (var i = 0; i < set.Plans.Count; i++)
         {
             Side one = set.Sides[i], two = set.Sides[i + 1];
-            var options = SetBuilder.Options(sides, plans, two, PartyEnergy.At(energy, i, set.Plans.Count), untested: true);
+            var options = Offer(sides, plans, set.Sides, energy);
             if (options.Count == 0) throw new InvalidOperationException($"After these choices there is no way from {one.Track} to {two.Track}. Run the preflight again and pick another version.");
-            // A version only counts when the rest of the set can still be played after it.
-            options = Different([.. options.Where(o => CanFinish([.. sides, two], [.. plans, o.Plan], set.Sides)).DefaultIfEmpty(options[0])]);
             var chosen = 0;
             if (!auto)
             {
@@ -60,6 +58,18 @@ public static class Preflight
             plans.Add(options[chosen].Plan);
         }
         return new SetBuilder.Set(sides, plans, 0);
+    }
+
+    /// <summary>Up to three different versions of the next transition, best first. Empty when there is none.</summary>
+    /// <param name="sides">The tracks up to now.</param>
+    /// <param name="plans">The transitions up to now.</param>
+    /// <param name="all">All tracks of the set in order.</param>
+    public static List<(Plan Plan, double Cost)> Offer(List<Side> sides, List<Plan> plans, List<Side> all, string energy)
+    {
+        var next = all[sides.Count];
+        var options = SetBuilder.Options(sides, plans, next, PartyEnergy.At(energy, plans.Count, all.Count - 1), untested: true);
+        // A version only counts when the rest of the set can still be played after it.
+        return options.Count == 0 ? options : Different([.. options.Where(o => CanFinish([.. sides, next], [.. plans, o.Plan], all)).DefaultIfEmpty(options[0])]);
     }
 
     /// <summary>Techniques that were listened to and picked in earlier preflights may be used without asking from now on.</summary>
@@ -112,7 +122,7 @@ public static class Preflight
     }
 
     /// <summary>From 16 beats before the new track until 16 beats after the old one is gone.</summary>
-    private static float[] Excerpt((MixScore Score, float[] Stereo) mix)
+    public static float[] Excerpt((MixScore Score, float[] Stereo) mix)
     {
         int At(double beat) => 2 * (int)(mix.Score.SecondsAt(beat) * DeckMixer.SampleRate);
         // A wordplay loop starts earlier than other transitions.
@@ -171,7 +181,8 @@ public static class Preflight
         }
     }
 
-    private static void Remember(string file, Side one, Side two, List<(Plan Plan, double Cost)> options, int chosen, double[] heard)
+    /// <summary>Writes down which version a person took and how many seconds of each one they heard.</summary>
+    public static void Remember(string file, Side one, Side two, List<(Plan Plan, double Cost)> options, int chosen, double[] heard)
     {
         var line = JsonSerializer.Serialize(new
         {
@@ -183,11 +194,11 @@ public static class Preflight
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         File.AppendAllText(file, line + Environment.NewLine);
 
-        static object Describe(Side s) => new { s.Track.Id, name = s.Track.ToString(), s.Track.Genre, s.Track.Key, s.Grid.Bpm };
+        static object Describe(Side s) => new { s.Track.Id, name = s.Track.ToString(), s.Track.Genre, Key = s.Key?.Name ?? s.Track.Key, s.Grid.Bpm };
     }
 
     /// <summary>The headphone output. One preview plays at a time.</summary>
-    private sealed class Booth : IDisposable
+    public sealed class Booth : IDisposable
     {
         private readonly MiniAudioEngine _engine = new();
         private readonly AudioPlaybackDevice _output;

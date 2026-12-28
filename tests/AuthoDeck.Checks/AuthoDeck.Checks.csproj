@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The code is linked, not referenced, so the checks do not copy the models or open an audio device. -->
-    <Compile Include="../../src/AuthoDeck/*.cs" Exclude="../../src/AuthoDeck/Program.cs;../../src/AuthoDeck/Player.cs;../../src/AuthoDeck/Preflight.cs;../../src/AuthoDeck/DeckShow.cs" LinkBase="AuthoDeck" />
+    <Compile Include="../../src/AuthoDeck/*.cs" Exclude="../../src/AuthoDeck/Program.cs;../../src/AuthoDeck/Player.cs;../../src/AuthoDeck/Preflight.cs;../../src/AuthoDeck/DeckShow.cs;../../src/AuthoDeck/Transport.cs" LinkBase="AuthoDeck" />
     <None Include="../../src/AuthoDeck/techniques/**" LinkBase="techniques" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageReference Include="NLayer" Version="3.1.1" />

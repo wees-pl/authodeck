@@ -13,12 +13,13 @@ var failed = 0;
 
 var tracks = JsonSerializer.Deserialize<List<PageTrack>>(File.ReadAllText(Path.Combine(docs, "tracks.json")), web)!.ToDictionary(t => t.Id, FromPage);
 
-// The nine transitions on the web page, each on a pair of the page's own tracks. The program has more, in techniques/*.json.
+// The eleven transitions on the web page, each on a pair of the page's own tracks. The program has more, in techniques/*.json.
 (string Trick, string From, string To)[] pairs =
 [
     ("long-bass-swap", "tide", "tram"), ("bass-swap", "tram", "tide"), ("quick-swap", "tide", "tram"),
     ("echo-out", "shop", "tram"), ("loop-build", "tide", "shop"), ("clean-cut", "tram", "shop"),
-    ("vocal-loop-drop", "tram", "tide"), ("drop-swap", "tide", "tram"), ("reverb-wash", "tide", "tram")
+    ("vocal-loop-drop", "tram", "tide"), ("drop-swap", "tide", "tram"), ("reverb-wash", "tide", "tram"),
+    ("voice-over-beat", "tram", "tide"), ("new-voice-first", "tide", "tram")
 ];
 Dictionary<string, MixScore> scores = [];
 foreach (var (trick, from, to) in pairs)
@@ -51,7 +52,7 @@ foreach (var technique in TechniqueLibrary.All)
     Check(played, $"{technique.Id}: can be played, and ends on the new track at its tempo");
 }
 
-// Which of the nine wins when everything but tempo, key and voices is equal. The page has the same rules in fit.js.
+// Which of the eleven wins when everything but tempo, key and voices is equal. The page has the same rules in fit.js.
 List<object> fits = [];
 string[] keys = ["A minor", "E minor", "B minor", "G flat minor", "C major"];
 foreach (var bpm in new[] { 87.0, 93, 100, 120, 124, 126, 130, 134, 140, 174 })
@@ -73,7 +74,8 @@ Check(odd.ToString() == "AB - Caf\u00e9[2J1m \ud83c\udf19" && odd.Genre == "Tech
 if (args.Contains("--site"))
 {
     var folder = Directory.CreateDirectory(Path.Combine(docs, "scores")).FullName;
-    foreach (var (name, score) in scores) File.WriteAllText(Path.Combine(folder, name + ".json"), JsonSerializer.Serialize(score, web));
+    // The deck on the page shows a voice or its music being switched off on the pads, as the program does.
+    foreach (var (name, score) in scores) File.WriteAllText(Path.Combine(folder, name + ".json"), JsonSerializer.Serialize(StemPlay.ForDeck(score), web));
     File.WriteAllText(Path.Combine(root, "tests", "fit.json"), JsonSerializer.Serialize(fits, web));
     Console.WriteLine($"{scores.Count} scores written to {folder}");
 }

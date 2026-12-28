@@ -110,12 +110,16 @@ public static class TechniqueLibrary
             var (part, name) = m.Control.Split('.') is [var p, var n] ? (p, n) : ("", "");
             var known = part is "ch1" or "ch2" && Knobs.Contains(name) || m.Control is "fx.on" or "fx.select" or "fx.depth"
                 || part == "deck1" && name is "loop_in" or "loop_out" or "loop_4beat" or "loop_half" or "jog" or "play"
-                || m.Control is "deck2.loop_in" or "deck2.loop_out";
+                || m.Control is "deck2.loop_in" or "deck2.loop_out" || StemPlay.IsStem(m.Control);
             if (!known) yield return $"{m.Control} cannot be played here";
             if (m.From is < 0 or > 1 || m.To is < 0 or > 1 || m.Length <= 0) yield return $"{m.Control} at beat {m.Beat} needs values from 0 to 1 and a length";
             if (m.Beat < -t.Before - Planner.Lead) yield return $"{m.Control} at beat {m.Beat} is too early";
             if (m.Control is "deck1.loop_in" or "deck2.loop_in" or "deck1.play" && m.Beats is not > 0) yield return $"{m.Control} at beat {m.Beat} needs a number of beats";
         }
+        // The levels of voice and music belong to places in the track, which a loop, a spin or a brake would visit twice.
+        foreach (var deck in new[] { "deck1", "deck2" })
+            if (t.Moves.Any(m => m.Control.StartsWith(deck) && StemPlay.IsStem(m.Control)) && t.Moves.Any(m => m.Control.StartsWith(deck) && !StemPlay.IsStem(m.Control)))
+                yield return $"{deck} cannot use a loop, a spin or a brake together with voice or music";
         // A loop of the new track has to lead into the takeover, so it is saved before the start and left in time.
         var loops = t.Moves.Where(m => m.Control is "deck2.loop_in" or "deck2.loop_out").OrderBy(m => m.Beat).ToList();
         if (loops.Count > 0 && !(loops is [{ Control: "deck2.loop_in", Ends: { } ends } first, { Control: "deck2.loop_out" } last] && first.Beat >= -t.Before && last.Beat <= 0 && ends == last.Beat))
@@ -142,10 +146,13 @@ public static class TechniqueLibrary
         foreach (var button in new[] { "fx.on", "fx.select" })
             if (t.Moves.Count(m => m.Control == button) % 2 != 0) yield return $"{button} is pressed, but not pressed again to go back";
 
+        foreach (var knob in StemPlay.Knobs)
+            if (t.ValueAt($"deck2.{knob}", end, 1) != 1) yield return $"deck2.{knob} is not back at 1 at the end";
+
         // Two basslines at once are the most common beginner's mistake.
         for (var beat = -t.Before; beat < t.After; beat++)
         {
-            double Bass(string ch, double fader) => t.ValueAt($"{ch}.fader", beat + 0.5, fader) * t.ValueAt($"{ch}.eq_low", beat + 0.5, 0.5);
+            double Bass(string ch, double fader) => t.ValueAt($"{ch}.fader", beat + 0.5, fader) * t.ValueAt($"{ch}.eq_low", beat + 0.5, 0.5) * t.ValueAt($"deck{ch[2]}.music", beat + 0.5, 1);
             if (Math.Min(Bass("ch1", 1), Bass("ch2", 0)) < 0.3 || t.ValueAt("ch1.cfx", beat + 0.5, 0.5) > 0.6) continue;
             yield return $"two basslines play at beat {beat}";
             break;

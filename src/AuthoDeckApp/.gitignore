@@ -1,0 +1,4 @@
+bin/
+obj/
+AuthoDeck.app/
+.DS_Store

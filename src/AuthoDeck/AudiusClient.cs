@@ -56,8 +56,19 @@ public sealed class AudiusClient(bool countPlays) : IDisposable
             .ToList();
     }
 
-    public Task<byte[]> Stream(AudiusTrack track) =>
-        _http.GetByteArrayAsync($"tracks/{track.Id}/stream?{App}{(countPlays ? "" : "&skip_play_count=true")}");
+    /// <summary>Finds songs by their name or artist.</summary>
+    public async Task<List<AudiusTrack>> Find(string words)
+    {
+        var reply = await _http.GetFromJsonAsync<Reply<List<AudiusTrack>>>($"tracks/search?query={Uri.EscapeDataString(words)}&limit=30&{App}");
+        return reply!.Data.Where(t => t.Access?.Stream == true && t.Duration is > 90 and < 900).ToList();
+    }
+
+    public async Task<byte[]> Stream(AudiusTrack track)
+    {
+        var bytes = await _http.GetByteArrayAsync($"tracks/{track.Id}/stream?{App}{(countPlays ? "" : "&skip_play_count=true")}");
+        Usage.AddSong(bytes.Length);
+        return bytes;
+    }
 
     public void Dispose() => _http.Dispose();
 }

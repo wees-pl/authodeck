@@ -2,12 +2,12 @@
 const byBeat = (a, b) => a.beat - b.beat;
 export class Score {
   constructor(s) {
-    Object.assign(this, s); this.start = s.start || {}; this.moves = s.moves || [];
+    Object.assign(this, s); this.start = s.start || {}; this.moves = s.moves || []; this.lamps = [...(s.lamps || [])].sort(byBeat);
     this.tempo = s.tempo?.length ? [...s.tempo].sort(byBeat) : [{ beat: 0, bpm: s.bpm }];
     // A set lists its tracks and transitions. A single mix gets the same shape from deck1 and deck2.
     this.tracks = s.tracks?.length ? s.tracks : [1, 2].filter((n) => s['deck' + n]).map((n) => ({ fromBeat: 0, toBeat: s.beats, ...s['deck' + n], deck: n }));
     this.transitions = s.transitions?.length ? s.transitions : [{ trick: s.trick, enter: s.enter ?? s.deck2?.fromBeat ?? 0, swap: s.swap ?? s.deck2?.fromBeat ?? 0, gone: s.gone ?? s.deck1?.toBeat ?? s.beats, from: 0, to: 1, reason: s.reason }];
-    this.controls = [...new Set([...Object.keys(this.start), ...this.moves.map((m) => m.control)])];
+    this.controls = [...new Set([...Object.keys(this.start), ...this.moves.map((m) => m.control), ...this.lamps.map((l) => l.control)])];
     const groups = new Map();
     for (const m of [...this.moves].sort(byBeat)) { const g = groups.get(m.beat) || { beat: m.beat, end: 0, says: [], ids: [], moves: [] }; g.moves.push(m); g.end = Math.max(g.end, m.beat + m.length); if (m.say && !g.says.includes(m.say)) g.says.push(m.say); if (!g.ids.includes(m.control)) g.ids.push(m.control); groups.set(m.beat, g); }
     this.cues = [...groups.values()];
@@ -19,6 +19,8 @@ export class Score {
   }
   pressed(id, beat) { return this.moves.some((m) => m.control === id && m.to > 0 && beat >= m.beat && beat < m.beat + Math.max(m.length, .25)); }
   presses(id, beat) { return this.moves.filter((m) => m.control === id && m.to > 0 && beat >= m.beat).length; }
+  // Lamps that say more than "pressed": on, off, or undefined when the score has nothing about this lamp.
+  lampAt(id, beat) { let on; for (const l of this.lamps) if (l.control === id && beat >= l.beat) on = l.on; return on; }
   bpmAt(beat) {
     const t = this.tempo; let i = 0; while (i + 1 < t.length && t[i + 1].beat <= beat) i++;
     const a = t[i], b = t[i + 1]; return b && beat > a.beat ? a.bpm + (b.bpm - a.bpm) * (beat - a.beat) / (b.beat - a.beat) : a.bpm;

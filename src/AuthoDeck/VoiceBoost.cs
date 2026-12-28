@@ -50,6 +50,7 @@ public static class VoiceBoost
             using var options = new SessionOptions { IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount - 1, 1, 8) };
             return new InferenceSession(Path.Combine(AppContext.BaseDirectory, "models", name), options);
         }
+        using var used = Usage.Time("voice-places");
         using InferenceSession vocals = Open("vocals.onnx"), backing = Open("backing.onnx");
         return Stems.Split(left, right, [vocals, backing], 1024)[0];
     }

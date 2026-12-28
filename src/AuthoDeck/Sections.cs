@@ -84,7 +84,9 @@ public sealed class SectionFinder : IDisposable
         try
         {
             float[] left = Dsp.Resample(audio.Left, audio.SampleRate, 44100), right = Dsp.Resample(audio.Right, audio.SampleRate, 44100);
-            var parts = Stems.Split(left, right, _stems, Bins);
+            float[][] parts;
+            using (Usage.Time("parts")) parts = Stems.Split(left, right, _stems, Bins);
+            using var used = Usage.Time("sections");
             int real = LogSpectrum.Frames(left.Length), frames = Math.Max(real, Shortest), size = frames * LogSpectrum.Bands;
             var x = new float[parts.Length * size];
             for (var p = 0; p < parts.Length; p++) LogSpectrum.Read(parts[p], x.AsMemory(p * size, size));

@@ -20,6 +20,8 @@ const WAYS = [
   ['vocal-loop-drop', 'Vocal loop drop', 'A voice repeats faster and faster, straight into the drop.'],
   ['drop-swap', 'Drop swap', 'The old song promises a drop. The new one delivers another.'],
   ['reverb-wash', 'Reverb wash', 'The bass vanishes under a rising reverb and slams back in.'],
+  ['voice-over-beat', 'Voice over new beat', 'The old music stops, but its voice sings on over the new beat.'],
+  ['new-voice-first', 'New voice first', 'The new voice sings over the old beat. Then its own music drops.'],
 ];
 const PLAIN = ['plain-crossfade', 'Plain crossfade'];
 const nameOf = Object.fromEntries([...WAYS, PLAIN]);
@@ -35,6 +37,8 @@ function load(trick) {
   }));
   return scores.get(trick);
 }
+// The pads switch the parts of a song: 1 is the voice, and 2, 3 and 4 together are the music. A lit pad plays.
+const plays = (score, beat) => (n, part) => score.lampAt(`deck${n}.pad${part === 'voice' ? 1 : 2}`, beat) !== false;
 // Pale is the fader, solid is the bass that comes through.
 function draw(score, svg, one, two) {
   const W = 1000, H = 100, N = 480; let s = '';
@@ -42,7 +46,7 @@ function draw(score, svg, one, two) {
     const base = n * 50 - 2, vol = [], bass = [];
     for (let i = 0; i <= N; i++) {
       const b = i / N * score.beats, on = score.running(n, Math.min(b, score.beats - .001)), v = on ? score.valueAt(`ch${n}.fader`, b) : 0, song = score.songs[n - 1], t = score.tracks[n - 1];
-      const has = song.parts[Math.floor((t.startSeconds * t.bpm / 60 + b - t.fromBeat) / 16) % 32] !== 'b', thin = 1 - Math.max(0, score.valueAt(`ch${n}.cfx`, b) * 2 - 1);
+      const has = song.parts[Math.floor((t.startSeconds * t.bpm / 60 + b - t.fromBeat) / 16) % 32] !== 'b' && plays(score, b)(n, 'music'), thin = 1 - Math.max(0, score.valueAt(`ch${n}.cfx`, b) * 2 - 1);
       vol.push(`${i / N * W},${(base - v * 45).toFixed(1)}`); bass.push(`${i / N * W},${(base - v * (has ? 1 : 0) * thin * Math.min(1, score.valueAt(`ch${n}.eq_low`, b) * 2) * 24).toFixed(1)}`);
     }
     for (const [line, o] of [[vol, .36], [bass, 1]]) s += `<polygon points="0,${base} ${line.join(' ')} ${W},${base}" fill="${n === 1 ? one : two}" opacity="${o}"/>`;
@@ -64,7 +68,7 @@ function pump() {
   if (!playing || !loud) return;
   const now = booth.ctx.currentTime, at = beatAt(anchor.seconds + Math.max(0, now - anchor.time));
   const fx = held.has('fx.on') ? (held.get('fx.on') ? 'echo' : null) : effectAt(score, at);
-  booth.mix(id => held.get(id) ?? score.valueAt(id, at), fx, score.bpmAt(at), now);
+  booth.mix(id => held.get(id) ?? score.valueAt(id, at), fx, score.bpmAt(at), now, plays(score, at));
   const time = b => anchor.time + score.secondsAt(b) - anchor.seconds;
   while (step < score.beats * 4 && time(step / 4) < now + .14) sixteenth(booth, score, score.songs, step++, time);
 }
@@ -73,7 +77,7 @@ setInterval(pump, 25);
 async function choose(name, { sound = loud, from = 16, start = true } = {}) {
   const mine = ++picking, next = await load(name); if (mine !== picking) return;
   booth?.hush(); held.clear(); free(); score = next; trick = name; loud = sound; shown = '';
-  for (const b of $('picker').children) b.setAttribute('aria-pressed', b.dataset.t === name);
+  for (const b of $('picker').children) { const on = b.dataset.t === name; b.setAttribute('aria-pressed', on); if (on) $('picker').scrollTo({ left: b.offsetLeft - 16, behavior: calm ? 'auto' : 'smooth' }); }
   draw(score, $('lanes').querySelector('svg'), 'var(--orange)', 'var(--blue)'); dots(); $('lanes').setAttribute('aria-valuemax', score.beats);
   for (const [i, id] of ['one', 'two'].entries()) { const s = score.songs[i]; $(id).textContent = `${s.name}, ${s.genre.toLowerCase()}, ${s.bpm} BPM`; }
   beat = from; if (loud) await ready(); if (mine !== picking) return;
@@ -123,6 +127,13 @@ $('lanes').onkeydown = e => { const d = { ArrowRight: 4, ArrowLeft: -4, PageUp: 
 
 $('picker').append(...[...WAYS, PLAIN].map(([id, name]) => el('button', { type: 'button', textContent: name, onclick: () => choose(id).catch(quiet) })));
 [...WAYS, PLAIN].forEach(([id], i) => { $('picker').children[i].dataset.t = id; $('picker').children[i].setAttribute('aria-pressed', false); });
+// On a phone the transitions are one row to swipe. A button at its edge says how many are still out of sight.
+function rest() {
+  const p = $('picker'), edge = p.scrollLeft + p.clientWidth, hidden = [...p.children].filter(b => b.offsetLeft + b.offsetWidth * .6 > edge).length;
+  $('more').hidden = !hidden || p.scrollWidth <= p.clientWidth + 1; $('more').textContent = `${hidden} more`; p.classList.toggle('cut', !$('more').hidden);
+}
+$('more').onclick = () => $('picker').scrollBy({ left: $('picker').clientWidth * .7, behavior: calm ? 'auto' : 'smooth' });
+$('picker').addEventListener('scroll', rest, { passive: true }); new ResizeObserver(rest).observe($('picker')); document.fonts?.ready.then(rest);
 
 /* ---- What the deck shows. */
 
@@ -139,7 +150,7 @@ function apply() {
   const { rig } = deck;
   for (const id of score.controls) {
     const c = rig.controls.get(id); if (!c || deck.held === id) continue;
-    if (c.kind === 'button') { rig.setControl(id, score.pressed(id, beat) ? 1 : 0); if (c.hasLight) lamp(id, held.has(id) ? !!held.get(id) : c.toggle ? score.presses(id, beat) % 2 === 1 : score.pressed(id, beat)); } else rig.setControl(id, value(id));
+    if (c.kind === 'button') { rig.setControl(id, score.pressed(id, beat) ? 1 : 0); if (c.hasLight) lamp(id, held.has(id) ? !!held.get(id) : score.lampAt(id, beat) ?? (c.toggle ? score.presses(id, beat) % 2 === 1 : score.pressed(id, beat))); } else rig.setControl(id, value(id));
   }
   for (const n of [1, 2]) lamp(`deck${n}.play`, score.running(n, beat) && playing);
   const touched = score.touched(beat).filter(id => rig.controls.has(id) && !held.has(id)); if (deck.hover) touched.push(deck.hover); rig.setHighlight(touched);
@@ -186,7 +197,7 @@ choose('bass-swap', { start: !calm }).catch(e => { console.error(e); $('say').te
 
 tracks.then(async list => { for (const t of list) await prepare(t); }).catch(() => {}); // so that pressing play is quick
 
-/* ---- Nine transitions. */
+/* ---- The transitions. */
 
 $('ways').append(...WAYS.map(([id, name, about]) => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('aria-hidden', true); load(id).then(s => draw(s, svg, 'var(--rust)', 'var(--deep)')).catch(() => {});
