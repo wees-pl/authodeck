@@ -13,10 +13,11 @@ public static class KeyLock
     /// <param name="frames">Length of the result at the mixer's sample rate.</param>
     /// <param name="source">The place in the track, in seconds, for each moment of the result.</param>
     /// <param name="grid">The beats of the track.</param>
-    public static (float[] Left, float[] Right) Render(TrackAudio audio, int frames, Func<double, double> source, BeatGrid grid)
+    /// <param name="pitch">Plays everything higher or lower by this factor, still at the same tempo.</param>
+    public static (float[] Left, float[] Right) Render(TrackAudio audio, int frames, Func<double, double> source, BeatGrid grid, double pitch = 1)
     {
         const int rate = DeckMixer.SampleRate;
-        double step = (double)audio.SampleRate / rate;
+        double step = (double)audio.SampleRate / rate * pitch;
         float[] left = new float[frames + Size], right = new float[frames + Size];
         var fade = Enumerable.Range(0, Size).Select(i => (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * (i + 0.5) / Size))).ToArray();
         float[] wanted = new float[Hop / Coarse], around = new float[(Hop + 2 * Reach) / Coarse];

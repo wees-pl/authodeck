@@ -117,16 +117,20 @@ public sealed class AppServer : IDisposable
         string? Maybe(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         string[] List(string name) => [.. root.GetProperty(name).EnumerateArray().Select(e => e.GetString() ?? throw new FormatException())];
         int Number(string name) => root.GetProperty(name).GetInt32();
+        double? Level(string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
         bool Do(Action action) { action(); return true; }
 
         bool? done = path switch
         {
-            "/app/make" => _studio.Make(List("genres"), Number("songs"), Text("energy"), root.GetProperty("wordplay").GetBoolean()),
+            "/app/make" => _studio.Make(List("genres"), Number("songs"), Text("energy"), root.GetProperty("wordplay").GetBoolean(), root.GetProperty("liked").GetBoolean()),
+            "/app/like" => _studio.SetLike(Number("place"), root.GetProperty("on").GetBoolean()),
             "/app/open-last" => _studio.OpenLast(),
             "/app/open-saved" => _studio.OpenSaved(Text("id")),
             "/app/save" => _studio.Save(Text("name")),
             "/app/delete-saved" => _studio.DeleteSaved(Text("id")),
             "/app/break" => Do(_studio.StartBreak),
+            "/app/volume" => Do(() => _studio.SetVolume(Level("all"), Level("calm"))),
+            "/app/calm" => Do(() => _studio.SetCalm(root.GetProperty("on").GetBoolean())),
             "/app/end-break" => Do(_studio.EndBreak),
             "/app/order" => _studio.Reorder(List("ids")),
             "/app/best-order" => _studio.BestOrder(),

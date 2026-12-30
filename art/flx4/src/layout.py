@@ -29,8 +29,8 @@ def knob(id, label, px, py, style, default=0.5, detent=False, **kw):
 OR, GR = 'orange', 'green'
 for n, dx in ((1, 0), (2, 1279.5)):
     d, s = f'deck{n}', f'Deck {n}'
-    button(f'{d}.loop_in', 'IN', 93+dx, 131, 'round', [27], 2.6, led=OR, lit=True, section=s, help='Sets the loop start at the playhead.')
-    button(f'{d}.loop_out', 'OUT', 197+dx, 131, 'round', [27], 2.6, led=OR, lit=True, section=s, help='Sets the loop end and starts looping.')
+    button(f'{d}.loop_in', 'IN', 93+dx, 131, 'round', [27], 2.6, led=OR, lit=True, section=s, help='Marks the loop start at the playhead. In a loop, hold it and turn the jog wheel to move the start.')
+    button(f'{d}.loop_out', 'OUT', 197+dx, 131, 'round', [27], 2.6, led=OR, lit=True, section=s, help='Sets the loop end and starts looping. In a loop, hold it and turn the jog wheel to move the end.')
     button(f'{d}.loop_4beat', '4 BEAT/EXIT', 300+dx, 131, 'round', [18], section=s, help='Starts a 4 beat loop, or leaves the loop that is running.')
     button(f'{d}.loop_half', 'CUE/LOOP CALL left, 1/2X', 403+dx, 131, 'round', [15], section=s, help='Halves the loop, or calls the previous saved cue.')
     button(f'{d}.loop_double', 'CUE/LOOP CALL right, 2X', 489+dx, 131, 'round', [15], section=s, help='Doubles the loop, or calls the next saved cue.')
@@ -71,7 +71,7 @@ knob('mic.level', 'MIC LEVEL', 748, 374, 'main', 0.0, section=M, help='Microphon
 button('smart.cfx', 'SMART CFX', 748, 573, 'round', [23], 2.6, led=OR, toggle=True, section=M, help='Turns the CFX knobs into combined effects.')
 knob('phones.mix', 'Headphones MIX', 748, 695, 'main', section=M, help='Balances cued channels against the main mix in the headphones.')
 knob('phones.level', 'Headphones LEVEL', 748, 801, 'main', 0.6, section=M, help='Headphone volume.')
-button('smart.fader', 'SMART FADER', 748, 918, 'round', [23], 2.6, led=OR, toggle=True, section=M, help='Lets the crossfader blend volume, bass and tempo together.')
+button('smart.fader', 'SMART FADER', 748, 918, 'round', [23], 2.6, led=OR, toggle=True, section=M, help='Lets the faders blend the tracks: they also move the tempo and the bass and add an echo.')
 add('crossfader', 'Crossfader', 'fader', 980, 1031, section=M, style='cross', default=0.5,
     move=dict(type='slide', axis='x', mm=[-L(79), L(79)]), help='Blends channel 1 on the left into channel 2 on the right.')
 
@@ -82,7 +82,7 @@ button('fx.select', 'FX SELECT', 1211, 573, 'rect', [60, 28], section=F, help='S
 button('fx.beat_down', 'BEAT left', 1181, 675, 'rect', [41, 27], section=F, help='Shorter effect timing.')
 button('fx.beat_up', 'BEAT right', 1241, 675, 'rect', [41, 27], section=F, help='Longer effect timing.')
 knob('fx.depth', 'LEVEL/DEPTH', 1211, 801, 'main', 0.5, section=F, help='How strong the effect is.')
-button('fx.on', 'Beat FX ON/OFF', 1211, 918, 'round', [28], 2.8, led=OR, toggle=True, section=F, help='Switches the Beat FX on or off.')
+button('fx.on', 'Beat FX ON/OFF', 1211, 918, 'round', [28], 2.8, led=OR, toggle=True, section=F, help='Switches the Beat FX on or off. It flashes while the effect is on.')
 
 leds = [dict(id='led.midi', px=[980, 241], size=[L(20), L(6)], color=GR)]
 for n, px in ((1, 962), (2, 998)):

@@ -42,14 +42,14 @@ export async function createDeck({ stage, canvas, progress, ongrab, onpress, ons
   orbit.addEventListener('change', redraw); orbit.addEventListener('start', () => { fly = null; });
 
   const response = await fetch('ddj-flx4.glb'); if (!response.ok) throw new Error(`model ${response.status}`);
-  const total = 3370988, reader = response.body.getReader(), parts = []; let got = 0;
+  const total = 3371296, reader = response.body.getReader(), parts = []; let got = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; progress(Math.min(1, got / total)); }
   const { scene: model } = await new THREE.GLTFLoader().parseAsync(await new Blob(parts).arrayBuffer(), '');
   model.traverse(o => { if (!o.isMesh) return; const flat = /^print_|_hub|_top$/.test(o.name); o.castShadow = !flat && !/panel_floor/.test(o.name); o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (o.material.transparent) o.material.depthWrite = false; });
   scene.add(model); scene.updateMatrixWorld(true);
   const rig = new DeckRig(model); rig.showMarker(true); rig.onchange = redraw;
   for (const c of rig.controls.values()) if (c.hasLight && !/\.(loop_in|loop_out|cue|mode_hotcue)$/.test(c.id)) rig.setLight(c.id, false);
-  for (const id of rig.leds.keys()) rig.setLight(id, id === 'led.midi');
+  for (const id of rig.leds.keys()) rig.setLight(id, false); // the MIDI lamp is for Bluetooth and stays dark over USB
 
   // Moving a control: knobs follow the pointer up and to the right, faders follow it along their track, buttons are pressed.
   const ray = new THREE.Raycaster(), point = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(); let drag = null, hover = null;

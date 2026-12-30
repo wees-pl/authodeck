@@ -130,7 +130,7 @@ footer .wrap{padding-block:36px;display:flex;flex-wrap:wrap;gap:12px 40px;justif
   .now{grid-template-columns:1fr}.says{min-height:92px;align-content:start;order:2}.now .go{width:100%}
   .views{left:16px;right:16px;bottom:10px;justify-content:center}.views button{font-size:14px;padding:0 12px}
   .free{top:8px;font-size:14px}.picker{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:4px 16px 8px}.picker button{flex:none}
-  .picker{scrollbar-width:none}.picker::-webkit-scrollbar{display:none}.picker.cut{mask-image:linear-gradient(90deg,#000 calc(100% - 150px),transparent calc(100% - 92px));-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 150px),transparent calc(100% - 92px))}
+  .picker{scrollbar-width:none}.picker::-webkit-scrollbar{display:none}.picker.cut{mask-image:linear-gradient(90deg,#000 calc(100% - 160px),transparent calc(100% - 106px));-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 160px),transparent calc(100% - 106px))}
   #more:not([hidden]){display:flex;align-items:center;gap:8px;position:absolute;right:-12px;top:10px;height:44px;padding:0 16px 0 10px;border:0;background:none;color:#fff;font-size:15px;font-weight:650}
   #more::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
   .meta #clock{margin-left:0}.lanes{height:76px}pre,.shell pre,.choose .shell{font-size:12.5px}

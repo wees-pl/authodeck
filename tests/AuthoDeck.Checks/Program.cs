@@ -13,13 +13,14 @@ var failed = 0;
 
 var tracks = JsonSerializer.Deserialize<List<PageTrack>>(File.ReadAllText(Path.Combine(docs, "tracks.json")), web)!.ToDictionary(t => t.Id, FromPage);
 
-// The eleven transitions on the web page, each on a pair of the page's own tracks. The program has more, in techniques/*.json.
+// The fifteen transitions on the web page, each on a pair of the page's own tracks. The program has more, in techniques/*.json.
 (string Trick, string From, string To)[] pairs =
 [
     ("long-bass-swap", "tide", "tram"), ("bass-swap", "tram", "tide"), ("quick-swap", "tide", "tram"),
     ("echo-out", "shop", "tram"), ("loop-build", "tide", "shop"), ("clean-cut", "tram", "shop"),
     ("vocal-loop-drop", "tram", "tide"), ("drop-swap", "tide", "tram"), ("reverb-wash", "tide", "tram"),
-    ("voice-over-beat", "tram", "tide"), ("new-voice-first", "tide", "tram")
+    ("voice-over-beat", "tram", "tide"), ("new-voice-first", "tide", "tram"),
+    ("bass-break-ride", "tram", "tide"), ("scratch-in", "tide", "shop"), ("cue-drums", "tide", "tram"), ("fader-chops", "tide", "tram")
 ];
 Dictionary<string, MixScore> scores = [];
 foreach (var (trick, from, to) in pairs)
@@ -29,8 +30,9 @@ foreach (var (trick, from, to) in pairs)
     if (plan is null) continue;
     var score = scores[trick] = Planner.Score(plan, tracks[from], tracks[to]);
     if (trick == "bass-swap") scores["plain-crossfade"] = Planner.Score(plan, tracks[from], tracks[to], plain: true);
-    Check(score.Moves.All(m => m.From is >= 0 and <= 1 && m.To is >= 0 and <= 1 && m.Length > 0), $"{trick}: moves stay on the controls");
+    Check(score.Moves.All(OnTheControls), $"{trick}: moves stay on the controls");
     Check(score.ValueAt("ch2.fader", score.Beats) == 1 && score.ValueAt("ch1.fader", score.Beats) == 0, $"{trick}: ends on the new track");
+    Check(score.ValueAt("crossfader", score.Beats) == 0.5, $"{trick}: ends with the crossfader in the middle");
     Check(Math.Abs(score.BpmAt(score.Beats) - tracks[to].Grid.Bpm) < 0.01, $"{trick}: ends at the tempo of the new track");
     Check(Enumerable.Range(0, (int)score.Beats).All(b => Math.Abs(score.BeatAt(score.SecondsAt(b)) - b) < 1e-6), $"{trick}: beats and seconds agree");
 }
@@ -39,12 +41,13 @@ foreach (var (trick, from, to) in pairs)
 foreach (var technique in TechniqueLibrary.All)
 {
     Check(!TechniqueLibrary.Problems(technique).Any(), $"{technique.Id}: the library entry is sound");
+    if (technique.Tune) continue; // it needs a real voice to find the word
     var played = false;
     foreach (var (from, to) in new[] { ("tram", "tide"), ("tide", "tram"), ("tide", "shop"), ("shop", "tram") })
     {
         if (Planner.Best(tracks[from], tracks[to], technique.Id) is not { } plan) continue;
         var score = Planner.Score(plan, tracks[from], tracks[to]);
-        played = score.Moves.All(m => m.From is >= 0 and <= 1 && m.To is >= 0 and <= 1 && m.Length > 0)
+        played = score.Moves.All(OnTheControls)
             && score.ValueAt("ch2.fader", score.Beats) == 1 && score.ValueAt("ch1.fader", score.Beats) == 0
             && Math.Abs(score.BpmAt(score.Beats) - tracks[to].Grid.Bpm) < 0.01;
         break;
@@ -52,7 +55,8 @@ foreach (var technique in TechniqueLibrary.All)
     Check(played, $"{technique.Id}: can be played, and ends on the new track at its tempo");
 }
 
-// Which of the eleven wins when everything but tempo, key and voices is equal. The page has the same rules in fit.js.
+// Which one wins when everything but tempo, key and voices is equal. The page has the same rules in fit.js.
+// Without the last four: they depend on drops, choruses and first sounds, which these flat songs do not have.
 List<object> fits = [];
 string[] keys = ["A minor", "E minor", "B minor", "G flat minor", "C major"];
 foreach (var bpm in new[] { 87.0, 93, 100, 120, 124, 126, 130, 134, 140, 174 })
@@ -60,7 +64,7 @@ foreach (var bpm in new[] { 87.0, 93, 100, 120, 124, 126, 130, 134, 140, 174 })
         foreach (var (sing1, sing2) in new[] { (false, false), (true, false), (false, true), (true, true) })
         {
             Side one = Flat(124, "A minor", sing1), two = Flat(bpm, key, sing2);
-            var best = pairs.Select(p => Planner.Best(one, two, p.Trick)).OfType<Plan>().MinBy(p => p.Cost)!;
+            var best = pairs.SkipLast(4).Select(p => Planner.Best(one, two, p.Trick)).OfType<Plan>().MinBy(p => p.Cost)!;
             fits.Add(new { a = 124, b = bpm, keyA = "A minor", keyB = key, voiceA = sing1, voiceB = sing2, trick = best.Trick, cost = Math.Round(best.Cost, 6) });
         }
 Check(Keys.Distance("A minor", "C major") == 0 && Keys.Distance("A minor", "E minor") == 1 && Keys.Distance("A minor", "B minor") == 2, "keys are counted round the circle of fifths");
@@ -81,6 +85,9 @@ if (args.Contains("--site"))
 }
 Console.WriteLine(failed == 0 ? "All checks passed." : $"{failed} checks failed.");
 return failed == 0 ? 0 : 1;
+
+// A scratch turns the jog wheel as far as it likes. Everything else stays between its two ends.
+static bool OnTheControls(Move m) => m.Length > 0 && (m.IsStroke || m.From is >= 0 and <= 1 && m.To is >= 0 and <= 1);
 
 void Check(bool ok, string what)
 {

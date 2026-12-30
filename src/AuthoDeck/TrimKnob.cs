@@ -42,10 +42,10 @@ public static class TrimKnob
             else if (Math.Abs(Decibels(opening / Gain(now[track.Deck]))) >= Smallest)
             {
                 // The deck is silent here: the last song has left it and the next one has not entered.
-                var from = Math.Max(free[track.Deck], track.FromBeat - Ahead);
+                var from = Math.Max(free[track.Deck], score.FirstSound(track) - Ahead);
                 var why = source.Welcome > 1 ? "The loop before this song is loud, so it starts a little louder too."
                     : opening == 1 ? $"This song is already as loud as {others}." : $"This song is {Than(opening)} {others}.";
-                moves.Add(new(control, from, Math.Min(Turn, (track.FromBeat - from) / 2), now[track.Deck], knob, $"Match the loudness: TRIM of channel {track.Deck} to {Says(opening)}. {why}"));
+                moves.Add(new(control, from, Math.Min(Turn, (score.FirstSound(track) - from) / 2), now[track.Deck], knob, $"Match the loudness: TRIM of channel {track.Deck} to {Says(opening)}. {why}"));
                 now[track.Deck] = knob;
             }
             if (source.Welcome > 1 && Knob(level) < knob)

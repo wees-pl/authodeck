@@ -1,0 +1,111 @@
+[
+  {
+    "id": "bass-break-jump",
+    "name": "Jump to a new tempo, 32 beats without bass, then the drop",
+    "sources": ["yeah--4-minutes"],
+    "trusted": true,
+    "style": "build",
+    "base": 5,
+    "limit": 6.5,
+    "before": 0,
+    "after": 0,
+    "lands": 32,
+    "says": "The tempo jumps while the bass is out, so the floor barely notices. The new track builds for 32 beats without bass, stops for one beat, and then its bass hits. (From the sound of the Siangyoo set: 4 Minutes after Yeah!)",
+    "needs": [
+      { "what": "tempo", "track": "new", "min": 0.03, "weight": 3 },
+      { "what": "word", "track": "old", "weight": 2 },
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 2 },
+      { "what": "drop", "track": "new", "from": 32, "weight": 6 },
+      { "what": "section", "track": "new", "from": 0, "to": 32, "is": ["intro", "verse", "buildup", "break"], "weight": 3 },
+      { "what": "bass", "track": "new", "from": 32, "to": 64, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -8, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck stands still." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old track and start the new one, at its own {bpm} BPM and without bass." },
+      { "control": "ch2.fader", "beat": 31, "length": 0.05, "from": 1, "to": 0, "say": "Close the fader for one beat: a moment of silence..." },
+      { "control": "ch2.eq_low", "beat": 31.25, "length": 0.25, "from": 0, "to": 0.5, "say": "...put the bass back while nothing sounds..." },
+      { "control": "ch2.fader", "beat": 31.95, "length": 0.05, "from": 0, "to": 1, "say": "...and open it on the drop, with all the bass." }
+    ]
+  },
+  {
+    "id": "bass-break-short",
+    "name": "Cut to the new track, 16 beats without bass, then the drop",
+    "sources": ["holy-grail--humble"],
+    "trusted": true,
+    "style": "build",
+    "base": 4.5,
+    "before": 0,
+    "after": 0,
+    "lands": 16,
+    "says": "The new track comes in at once, but its bass waits for 16 beats and hits after one beat of silence. (From the sound of the Siangyoo set: HUMBLE. after Holy Grail.)",
+    "needs": [
+      { "what": "word", "track": "old", "weight": 2 },
+      { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 2 },
+      { "what": "drop", "track": "new", "from": 16, "weight": 6 },
+      { "what": "section", "track": "new", "from": 0, "to": 16, "is": ["intro", "verse", "buildup", "break"], "weight": 3 },
+      { "what": "bass", "track": "new", "from": 16, "to": 48, "weight": 4 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -8, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.5, "from": 0, "to": 1, "say": "Open the new channel while its deck stands still." },
+      { "control": "ch1.fader", "beat": -0.25, "length": 0.25, "from": 1, "to": 0, "say": "Cut the old track and start the new one, at its own {bpm} BPM and without bass." },
+      { "control": "ch2.fader", "beat": 15, "length": 0.05, "from": 1, "to": 0, "say": "Close the fader for one beat: a moment of silence..." },
+      { "control": "ch2.eq_low", "beat": 15.25, "length": 0.25, "from": 0, "to": 0.5, "say": "...put the bass back while nothing sounds..." },
+      { "control": "ch2.fader", "beat": 15.95, "length": 0.05, "from": 0, "to": 1, "say": "...and open it on beat 16, with all the bass." }
+    ]
+  },
+  {
+    "id": "bass-out-drop",
+    "name": "Old track without bass, a beat of silence, new drop",
+    "sources": ["my-type--yeah"],
+    "trusted": true,
+    "style": "build",
+    "base": 5,
+    "limit": 6.5,
+    "before": 0,
+    "after": 0,
+    "says": "The old track loses its bass 32 beats before the end and its highs step by step. After one beat of silence the new track drops. (From the sound of the Siangyoo set: Yeah! after My Type.)",
+    "needs": [
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 3 },
+      { "what": "energy", "track": "old", "weight": 0.5 },
+      { "what": "word", "track": "old", "weight": 1 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch1.eq_low", "beat": -32, "length": 0.25, "from": 0.5, "to": 0, "say": "Take the old bass out at the start of its last 32 beats." },
+      { "control": "ch1.eq_hi", "beat": -28, "length": 24, "from": 0.5, "to": 0.15, "say": "Turn the old highs down slowly, so the room gets smaller." },
+      { "control": "ch1.fader", "beat": -1, "length": 0.05, "from": 1, "to": 0, "say": "Close the old fader one beat early: a moment of silence..." },
+      { "control": "ch2.fader", "beat": -0.75, "length": 0.5, "from": 0, "to": 1, "say": "...open the new channel while its deck stands still..." },
+      { "control": "ch1.eq_low", "beat": 2, "length": 1, "from": 0, "to": 0.5, "say": "Put the knobs of the old channel back." },
+      { "control": "ch1.eq_hi", "beat": 2, "length": 1, "from": 0.15, "to": 0.5, "say": "The highs too." }
+    ]
+  },
+  {
+    "id": "bass-break-ride",
+    "name": "Tempo ride hidden in a part without bass",
+    "sources": ["siangyoo-tempo-steps"],
+    "trusted": true,
+    "style": "build",
+    "base": -1,
+    "before": 32,
+    "after": 0,
+    "ride": true,
+    "says": "The bass leaves for 32 beats, and the tempo slides to that of the new track while it is gone. After one beat of silence the new track drops. (From the sound of the Siangyoo set, where 8 of 9 tempo changes happen without bass.)",
+    "needs": [
+      { "what": "tempo", "track": "new", "min": 0.015, "weight": 4 },
+      { "what": "bass", "track": "old", "from": -64, "to": -32, "weight": 3 },
+      { "what": "drop", "track": "new", "weight": 6 }
+    ],
+    "moves": [
+      { "control": "ch2.eq_low", "beat": -40, "length": 2, "from": 0.5, "to": 0, "say": "Cut the bass on the new track before anyone hears it." },
+      { "control": "ch1.eq_low", "beat": -32, "length": 0.25, "from": 0.5, "to": 0, "say": "Take the old bass out. Now nobody hears the tempo move." },
+      { "control": "ch2.fader", "beat": -28, "length": 20, "from": 0, "to": 1, "say": "Bring the new track up, still without bass." },
+      { "control": "ch1.eq_hi", "beat": -16, "length": 12, "from": 0.5, "to": 0.2, "say": "Turn the old highs down, so the new track takes the lead." },
+      { "control": "ch1.fader", "beat": -1, "length": 0.05, "from": 1, "to": 0, "say": "Close both faders for one beat: a moment of silence..." },
+      { "control": "ch2.fader", "beat": -1, "length": 0.05, "from": 1, "to": 0, "say": "...the new one too..." },
+      { "control": "ch2.eq_low", "beat": -0.75, "length": 0.25, "from": 0, "to": 0.5, "say": "...put the new bass back while nothing sounds..." },
+      { "control": "ch2.fader", "beat": -0.05, "length": 0.05, "from": 0, "to": 1, "say": "...and open the new channel on the drop." }
+    ]
+  }
+]

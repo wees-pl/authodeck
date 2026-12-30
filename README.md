@@ -6,12 +6,14 @@
 
 **[Play a mix in your browser](https://apps.wees.pl/authodeck/)**
 
-- **Picks one of 30 transitions** for each pair, from a long bass swap to a loop that runs into the drop, and says why. They are data files, so you can add your own
+- **Picks one of 38 transitions** for each pair, from a long bass swap to a loop that runs into the drop, and says why. They are data files, so you can add your own
 - **Listens first:** finds the beat, the bass, the places where somebody sings, and parts such as the build-up and the drop, on your own computer
 - **Knows when songs should not overlap,** and jumps between tempos such as 130 and 93 BPM instead
 - **Builds whole sets** that rise and calm down like a party, and finds the best order of the tracks
 - **Plays with voices:** the old singer goes on over the new beat, or the new one starts over the old beat
 - **Matches keys and loudness:** it finds the key of each song itself, and turns the TRIM knobs so that every song is equally loud
+- **Plays by hand:** scratches a song in, drums the drop on the pads, chops between two songs with the crossfader, or lets one sung word play the next tune
+- **Hides tempo changes** in a part without bass, then lets the drop land after one beat of silence
 - **Plays with words:** where two songs share a phrase, the new one can sing what the old one was about to sing
 - **Lets you choose:** hear up to three versions of a transition in your headphones first
 - **Shows the work** on a 3D Pioneer DDJ-FLX4, as moves a person could copy
@@ -29,7 +31,7 @@ cd authodeck/src/AuthoDeckApp
 open AuthoDeck.app
 ```
 
-That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, save it, or let calm music play during a break.
+That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, and save it. Press the heart on a transition you like, and it can come back when those two songs meet again. Calm music plays while a set is being made, and during a break.
 
 ![The desktop app with a set and the 3D deck. The song names in the picture are made up](docs/img/app.webp)
 
@@ -73,7 +75,7 @@ flowchart LR
 | Folder | What is in it |
 |---|---|
 | `src/AuthoDeck` | The engine and the terminal program: listening, planning, mixing and playing |
-| `src/AuthoDeckApp` | The desktop app: its window, saved sets and background music |
+| `src/AuthoDeckApp` | The desktop app: its window, saved sets, liked transitions and calm music |
 | `art/flx4` | The 3D deck: a Python list of 77 controls, the Blender script and the three.js viewer |
 | `tests` | `dotnet run --project tests/AuthoDeck.Checks` and `node tests/fit.mjs` |
 | `docs` | The web page |
@@ -81,7 +83,7 @@ flowchart LR
 
 ## Privacy
 
-Tracks stay in memory and are never saved. The models run on your computer. Kept on disk are the numbers from the analysis, so that known tracks load faster, the transitions you chose, and the sets you save as a list of songs and moves.
+Tracks stay in memory and are never saved. The models run on your computer. Kept on disk are the numbers from the analysis, so that known tracks load faster, the transitions you chose or liked, and the sets you save as a list of songs and moves.
 
 ## Licence
 

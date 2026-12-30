@@ -106,6 +106,9 @@ const EQ = v => v <= .5 ? (v * 2) ** 2 : v * 2;
 // How loud each instrument is in the mix, set by measuring the bands.
 const LEVEL = { kick: .74, boom: .78, bass: .66, sub: .6, stab: 1.75, keys: 1.35, pluck: 2.4, hat: 3, open: 2.5, clap: 1.5, snare: 1.4, rim: 1.6, voice: 1.15, riser: 1.2 };
 
+// The sharp curve that chops and scratches need, as in DeckMixer.cs: both songs are fully open in the middle, and one closes near each end.
+export const crossfade = (n, at) => Math.max(0, Math.min(1, (.95 - (n === 1 ? at : 1 - at)) / .2));
+
 export class Booth {
   constructor(ctx = new AudioContext({ latencyHint: 'interactive' })) {
     this.ctx = ctx; this.sounds = new Map(); this.live = new Set(); this.position = null;
@@ -116,16 +119,16 @@ export class Booth {
     this.volume = gain(1, ctx.destination); limit.connect(this.volume); this.master = gain(.62, limit);
     const room = ctx.createConvolver(); room.buffer = this.room(); room.connect(gain(.9, this.master));
     this.deck = [1, 2].map(n => {
-      const fader = gain(0, this.master), low = gain(1, fader), mid = gain(1, fader), high = gain(1, fader);
+      const side = gain(1, this.master), fader = gain(0, side), low = gain(1, fader), mid = gain(1, fader), high = gain(1, fader);
       const input = gain(1), voice = gain(1, input), music = gain(1, input), top = gain(1), after = gain(1);
       top.connect(twice('lowpass', 220, low)); const upper = gain(1); top.connect(twice('highpass', 220, upper)); upper.connect(twice('lowpass', 4000, mid)); upper.connect(twice('highpass', 4000, high));
       const dark = filter('lowpass', 20000, top), thin = filter('highpass', 10, dark); input.connect(thin);
       // Echo: half a beat apart, without bass, changing sides with each repeat.
       const send = gain(0), out = gain(0, this.master), sides = ctx.createChannelMerger(2), l = ctx.createDelay(1), r = ctx.createDelay(1);
-      fader.connect(after); after.connect(filter('highpass', 300, send)); send.connect(l); l.connect(gain(.8, r)); r.connect(gain(.8, l)); l.connect(sides, 0, 0); r.connect(sides, 0, 1); sides.connect(out);
+      side.connect(after); after.connect(filter('highpass', 300, send)); send.connect(l); l.connect(gain(.8, r)); r.connect(gain(.8, l)); l.connect(sides, 0, 0); r.connect(sides, 0, 1); sides.connect(out);
       const wet = gain(0); after.connect(filter('highpass', 300, wet)); wet.connect(room);
       const meter = ctx.createAnalyser(); meter.fftSize = 1024; top.connect(meter); // before the fader, like the lamps on the deck
-      return { n, voice, music, fader, low, mid, high, dark, thin, send, out, l, r, wet, meter, on: false };
+      return { n, voice, music, side, fader, low, mid, high, dark, thin, send, out, l, r, wet, meter, on: false };
     });
     this.scope = new Float32Array(1024);
   }
@@ -142,19 +145,24 @@ export class Booth {
     return b;
   }
 
-  hit(deck, entry, time) {
-    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.sound(entry); g.gain.value = entry[0] * LEVEL[entry[1]]; s.connect(g); g.connect(this.deck[deck - 1][entry[1] === 'voice' ? 'voice' : 'music']);
-    s.start(Math.max(time, this.ctx.currentTime)); this.live.add(s); s.onended = () => { this.live.delete(s); g.disconnect(); };
+  hit(deck, entry, time, until = 0) { this.emit(this.deck[deck - 1][entry[1] === 'voice' ? 'voice' : 'music'], this.sound(entry), entry[0] * LEVEL[entry[1]], time, until); }
+  emit(to, buffer, loud, time, until = 0) {
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = buffer; g.gain.value = loud; s.connect(g); g.connect(to);
+    s.start(Math.max(time, this.ctx.currentTime)); if (until) { g.gain.setTargetAtTime(0, until, .004); s.stop(until + .04); }
+    this.live.add(s); s.onended = () => { this.live.delete(s); g.disconnect(); };
   }
-  hush() { for (const s of this.live) try { s.stop(); } catch { /* it has not started */ } this.live.clear(); }
+  hush() { for (const s of this.live) try { s.stop(); } catch { /* it has not started */ } this.live.clear(); for (const d of this.deck) d.side.gain.cancelScheduledValues(0); }
+
+  // The crossfader is planned ahead like the notes, because cuts four times a beat would be uneven otherwise.
+  cross(value, time, clear) { for (const d of this.deck) { const g = d.side.gain; if (clear) g.cancelScheduledValues(0); g.setTargetAtTime(crossfade(d.n, value), time, .002); } }
 
   // Sets both channels. value(id) gives 0..1, effect is 'echo', 'reverb' or nothing. plays(deck, part) tells if the voice or the music of a song is on.
   mix(value, effect, bpm, time, plays = () => true, smooth = .012) {
-    const to = (p, v, k = smooth) => { if (k) p.setTargetAtTime(v, time, k); else p.setValueAtTime(v, time); }, cross = value('crossfader');
+    const to = (p, v, k = smooth) => { if (k) p.setTargetAtTime(v, time, k); else p.setValueAtTime(v, time); };
     for (const d of this.deck) {
       const sings = plays(d.n, 'voice'), band = plays(d.n, 'music'); to(d.voice.gain, sings ? band ? 1 : 1.6 : 0, .004); to(d.music.gain, band ? 1 : 0, .004); // a voice alone has to hold against the other song
-      const v = k => value(`ch${d.n}.${k}`), side = Math.min(1, 2 * (d.n === 1 ? 1 - cross : cross)), cfx = v('cfx') * 2 - 1, high = Math.max(0, cfx), low = Math.max(0, -cfx);
-      to(d.fader.gain, v('fader') ** 1.5 * side * EQ(v('trim'))); to(d.low.gain, EQ(v('eq_low'))); to(d.mid.gain, EQ(v('eq_mid'))); to(d.high.gain, EQ(v('eq_hi')));
+      const v = k => value(`ch${d.n}.${k}`), cfx = v('cfx') * 2 - 1, high = Math.max(0, cfx), low = Math.max(0, -cfx);
+      to(d.fader.gain, v('fader') ** 1.5 * EQ(v('trim'))); to(d.low.gain, EQ(v('eq_low'))); to(d.mid.gain, EQ(v('eq_mid'))); to(d.high.gain, EQ(v('eq_hi')));
       to(d.thin.frequency, high > .01 ? 20 * 150 ** high : 10, .02); to(d.dark.frequency, low > .01 ? 20000 * .008 ** low : 20000, .02);
       const where = value('fx.channel'), mine = d.n === 1 ? where !== .5 : where > .25, echo = mine && effect === 'echo';
       if (echo && !d.on) for (const x of [d.l, d.r]) x.delayTime.setValueAtTime(30 / bpm, time);
@@ -179,10 +187,44 @@ export function songBeat(score, track, beat) {
 }
 export const effectAt = (score, beat) => score.presses('fx.on', beat) % 2 ? (score.presses('fx.select', beat) % 2 ? 'reverb' : 'echo') : null;
 
+// What a hand does on a deck that stands still, as in HandPlay.cs: pads that jump to a saved place, and scratches.
+export const hands = (score, n) => score.moves.filter(m => m.control.startsWith(`deck${n}.`) && (/\.pad\d$/.test(m.control) && m.cue != null || m.control.endsWith('.jog') && m.beats != null));
+const place = (track, beat) => track.startSeconds * track.bpm / 60 + (beat - track.fromBeat) * track.beatsPerBeat;
+
+// A bit more than one beat of a song as plain samples, to pull back and forth under the hand.
+function strip(song, from) {
+  const x = new Float32Array(Math.ceil(SR * 75 / song.bpm)), first = Math.round(from * 4);
+  for (let s = Math.max(0, first - 2); s < first + 5; s++) for (const e of notes(song, s)) {
+    const w = wave(e), at = Math.round(((s - first) + (s % 2 ? SWING[song.id] ?? 0 : 0)) * 15 / song.bpm * SR), g = e[0] * LEVEL[e[1]];
+    for (let i = Math.max(0, -at); i < w.length && i + at < x.length; i++) x[i + at] += w[i] * g;
+  }
+  return x;
+}
+// One stroke. The hand starts and ends softly, the pitch follows its speed, and a record that hardly moves makes no sound.
+function stroke(ctx, tape, from, way, seconds) {
+  const n = Math.ceil(seconds * SR), b = ctx.createBuffer(1, n, SR), y = b.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    const p = Math.max(0, (from + way * (.5 - .5 * Math.cos(Math.PI * i / n))) * SR), k = Math.floor(p), speed = Math.abs(way) / seconds * Math.PI / 2 * Math.sin(Math.PI * i / n);
+    y[i] = ((tape[k] ?? 0) * (1 - p + k) + (tape[k + 1] ?? 0) * (p - k)) * 1.4 * Math.min(1, speed * 5);
+  }
+  return b;
+}
+function played(booth, score, track, song, beat, timeOf) {
+  const all = hands(score, track.deck), now = all.filter(m => m.beat >= beat - .001 && m.beat < beat + .249); if (!now.length) return;
+  for (const m of now) {
+    const at = timeOf(m.beat), end = timeOf(m.beat + m.length);
+    if (m.control.endsWith('.jog')) {
+      const start = all.find(x => x.cue != null).cue, beats = all.slice(0, all.indexOf(m)).reduce((sum, x) => sum + x.beats, 0), sec = 60 / song.bpm * track.beatsPerBeat;
+      booth.emit(booth.deck[track.deck - 1].music, stroke(booth.ctx, track.tape ??= strip(song, place(track, start)), beats * sec, m.beats * sec, end - at), 1, at);
+    } else for (let s = Math.round(place(track, m.cue) * 4), t = at; t < end - .005; s++, t += 15 / song.bpm) for (const e of notes(song, s)) booth.hit(track.deck, e, t, end);
+  }
+}
+
 // Starts what both decks play on one sixteenth of the mix. songs: the track of tracks.json for each entry in score.tracks.
 export function sixteenth(booth, score, songs, step, timeOf) {
   const beat = step / 4;
   score.tracks.forEach((t, i) => {
+    if (beat < t.fromBeat) played(booth, score, t, songs[i], beat, timeOf);
     if (beat < t.fromBeat || beat >= t.toBeat - .001) return;
     const s = Math.round(songBeat(score, t, beat) * 4), late = s % 2 ? SWING[songs[i].id] ?? 0 : 0;
     for (const e of notes(songs[i], s)) booth.hit(t.deck, e, timeOf(beat + late / 4));

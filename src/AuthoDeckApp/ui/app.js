@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children.filter((c) => c != null)); return e; };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const MOMENTS = {
-  party: ['A whole night', 'Starts calm, builds to a peak and comes down again.'], 'warm-up': ['Warm-up', 'Calm songs and long, smooth blends.'], build: ['Build-up', 'Every song has more energy than the one before.'],
+  party: ['A whole night', 'Starts calm, builds to a peak and comes down again.'], 'warm-up': ['Warmup', 'Calm songs and long, smooth blends.'], build: ['Build-up', 'Every song has more energy than the one before.'],
   peak: ['Peak', 'The wildest songs, with drops and quick cuts.'], close: ['Closing', 'Comes down slowly to a calm end.'], off: ['Any', 'Only looks at how well the songs fit.'] };
 const KEYS = { flat: 'b', sharp: '#' }, shortKey = (k) => k ? k.replace(/ (flat|sharp)/, (_, s) => KEYS[s]).replace(' major', '').replace(' minor', 'm') : '';
 
@@ -23,7 +23,9 @@ function show() {
   $('make').hidden = !form || (!set && !!job); $('set').hidden = form || !set; $('new').hidden = !set || making; $('back').hidden = !set;
   $('job').hidden = !job; if (job) { $('jobname').textContent = job.name; $('notes').replaceChildren(...job.notes.map((n) => el('li', { textContent: n, title: n }))); }
   $('problem').hidden = !problem; $('problem').firstElementChild.textContent = problem ?? '';
-  part('form', [state.genres, wishes], fillForm);
+  part('form', [state.genres, wishes.genres, wishes.songs, wishes.energy, wishes.wordplay, wishes.liked], fillForm);
+  $('likedhint').textContent = state.likes ? `Two songs that you liked together may meet again, mixed the same way. ${state.likes} liked so far.` : 'Press the heart next to a transition in a set to like it.';
+  for (const [id, v] of [['volume', wishes.volume], ['calmvolume', wishes.calmVolume]]) if (document.activeElement !== $(id) || !sliding) $(id).value = Math.round(v * 100);
   part('outputs', [state.outputs, wishes.speakers, wishes.headphones], fillOutputs);
   $('last').hidden = !state.last; if (state.last) $('last').querySelector('p').textContent = state.last.join('\n');
   part('saved', state.saved, drawSaved); part('used', state.used, drawUsed); drawBreak();
@@ -37,7 +39,7 @@ function show() {
 function fillForm() {
   const w = state.wishes;
   $('genres').replaceChildren(...state.genres.map((g) => el('label', {}, el('input', { type: 'checkbox', value: g, checked: w.genres.includes(g) }), el('span', { textContent: g }))));
-  $('songs').value = w.songs; $('count').textContent = w.songs; $('wordplay').checked = w.wordplay;
+  $('songs').value = w.songs; $('count').textContent = w.songs; $('wordplay').checked = w.wordplay; $('liked').checked = w.liked;
   for (const id of ['moment', 'moment2']) { $(id).replaceChildren(...state.moments.map((m) => el('option', { value: m, textContent: MOMENTS[m]?.[0] ?? m }))); $(id).value = w.energy; }
   hint();
 }
@@ -46,7 +48,7 @@ $('moment').onchange = hint; $('songs').oninput = () => { $('count').textContent
 $('make').onsubmit = async (e) => {
   e.preventDefault(); const genres = [...$('genres').querySelectorAll('input:checked')].map((i) => i.value);
   if (!genres.length) { $('genres').querySelector('input').focus(); return; }
-  if (await post('/app/make', { genres, songs: +$('songs').value, energy: $('moment').value, wordplay: $('wordplay').checked })) { making = false; open = null; show(); }
+  if (await post('/app/make', { genres, songs: +$('songs').value, energy: $('moment').value, wordplay: $('wordplay').checked, liked: $('liked').checked })) { making = false; open = null; show(); }
 };
 $('new').onclick = () => { making = true; show(); }; $('back').onclick = () => { making = false; show(); };
 $('last').querySelector('button').onclick = () => post('/app/open-last'); $('cancel').onclick = () => post('/app/cancel');
@@ -78,16 +80,26 @@ function drawUsed() {
 $('usage').onclick = () => $('used').showModal();
 $('used').onclick = (e) => { if (e.target === $('used')) $('used').close(); };
 
+// ---- volume
+let sliding = null;
+for (const [id, name] of [['volume', 'all'], ['calmvolume', 'calm']]) {
+  let last = 0, late; const send = () => { last = Date.now(); post('/app/volume', { [name]: $(id).value / 100 }); };
+  $(id).oninput = () => { sliding = id; clearTimeout(late); if (Date.now() - last > 80) send(); else late = setTimeout(send, 80); };
+  $(id).onchange = () => { clearTimeout(late); send(); setTimeout(() => { sliding = null; }, 300); };
+}
+
 // ---- background mode
 let peek = false, was = false;
 function drawBreak() {
-  const b = state.pause; if (!b.on) peek = false; document.body.classList.toggle('ambient', b.on && !peek); document.body.classList.toggle('resting', b.on);
-  $('break').textContent = b.on ? (b.waitsAt == null ? 'End the background' : 'Back to the set') : b.wanted ? 'Cancel background' : 'Background'; $('break').className = b.on ? 'main' : 'quiet';
-  $('showset').hidden = !b.on || !state.set; $('showset').textContent = peek ? 'Hide the set' : 'Show the set'; $('showset').setAttribute('aria-pressed', peek);
-  $('addsong').hidden = $('showset').hidden || peek; if (was !== b.on) { was = b.on; $('where').value = b.on ? 'next' : 'end'; } // the break is the time to change what comes next
-  $('waits').textContent = b.on ? (b.waitsAt == null ? '' : `The set waits at ${mmss(b.waitsAt)}`) : b.wanted ? 'Getting calm music ready' : ''; $('waits').title = b.wanted ? b.note ?? '' : '';
+  const b = state.pause, calm = b.calm, rest = b.on && !calm, active = b.on || b.wanted;
+  if (!rest) peek = false; document.body.classList.toggle('ambient', rest && !peek); document.body.classList.toggle('resting', rest);
+  $('break').textContent = calm ? `Warmup: ${b.wanted ? 'loading' : active ? 'on' : 'off'}` : b.on ? (b.waitsAt == null ? 'End the background' : 'Back to the set') : b.wanted ? 'Cancel background' : 'Background'; $('break').className = rest ? 'main' : 'quiet'; $('break').title = calm ? 'Plays quietly while no set plays, from the moment AuthoDeck opens' : 'Quiet music mixes itself while the set waits';
+  $('break').onclick = () => calm ? post('/app/calm', { on: !active }) : post(active ? '/app/end-break' : '/app/break');
+  $('showset').hidden = !rest || !state.set; $('showset').textContent = peek ? 'Hide the set' : 'Show the set'; $('showset').setAttribute('aria-pressed', peek);
+  $('addsong').hidden = $('showset').hidden || peek; if (was !== rest) { was = rest; $('where').value = rest ? 'next' : 'end'; } // the break is the time to change what comes next
+  $('waits').textContent = b.on ? (calm || b.waitsAt == null ? '' : `The set waits at ${mmss(b.waitsAt)}`) : b.wanted && !calm ? 'Getting the music ready' : ''; $('waits').title = b.wanted ? b.note ?? '' : '';
 }
-$('break').onclick = () => post(state.pause.on || state.pause.wanted ? '/app/end-break' : '/app/break'); $('addsong').onclick = () => { peek = true; making = false; show(); $('words').scrollIntoView({ block: 'center' }); $('words').focus(); };
+$('addsong').onclick = () => { peek = true; making = false; show(); $('words').scrollIntoView({ block: 'center' }); $('words').focus(); };
 $('showset').onclick = () => { peek = !peek; drawBreak(); };
 // The deck turns slowly to both sides, like a scene and not like a tool.
 let turned = false;
@@ -101,7 +113,8 @@ setInterval(() => {
 $('best').onclick = () => post('/app/best-order');
 $('moment2').onchange = async () => { if (!await post('/app/energy', { energy: $('moment2').value })) $('moment2').value = state.wishes.energy; };
 
-const goTo = (beat) => { if (!state.pause.on) post(`/seek?beat=${beat}`); }; // the background music has no songs in this list
+const resting = () => state.pause.on && !state.pause.calm;
+const goTo = (beat) => { if (!resting()) post(`/seek?beat=${beat}`); }; // the background music has no songs in this list
 const LANE = { 1: 12, 2: 40 }, COLOR = { 1: 'var(--d1)', 2: 'var(--d2)' };
 const svg = (html, box) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${box}" preserveAspectRatio="none" aria-hidden="true">${html}</svg>`; return t.content.firstChild; };
 const icon = (d) => svg(`<path d="${d}"/>`, '0 0 16 16');
@@ -126,12 +139,16 @@ function drawSet() {
   if (focus) document.querySelector(`[data-at="${CSS.escape(focus)}"]`)?.focus(); now = null; follow();
 }
 
+let popped = null; // the heart that was just pressed
 function joint(t, i, one, two) {
   const a = state.audition?.place === i ? state.audition : null, isOpen = open === i;
   const head = el('button', { ariaExpanded: isOpen, onclick: () => { open = isOpen ? null : i; if (state.audition) post('/app/close-versions'); show(); } }, el('strong', { textContent: t.name }), el('time', { textContent: mmss(t.at) }));
   if (t.picked) head.append(el('small', { textContent: 'Your choice' })); head.dataset.at = `t${i}`;
-  const li = el('li', { className: 'joint' }, crossing(one.deck, two.deck), head); li.dataset.joint = i; if (!isOpen) return li;
-  const rest = straight(two.deck); rest.classList.add('rest'); li.append(rest);
+  const heart = el('button', { className: `heart${popped === i && t.liked ? ' pop' : ''}`, title: t.liked ? 'You liked this transition' : 'Like this transition', ariaLabel: `Like this transition: ${t.name}`, ariaPressed: t.liked, onclick: () => { popped = i; post('/app/like', { place: i, on: !t.liked }); } }, icon('M8 13.6C3.4 10.3 1.6 8 1.6 5.6 1.6 3.7 3 2.4 4.7 2.4 6.1 2.4 7.300 3.200 8 4.500 8.700 3.200 9.900 2.400 11.300 2.400 13 2.400 14.400 3.700 14.400 5.600 14.400 8 12.600 10.300 8 13.600Z'));
+  heart.dataset.at = `l${i}`; if (popped === i) popped = null;
+  const rest = straight(two.deck); rest.classList.add('rest'); // the crossing keeps its height, and a taller row goes on with a straight line
+  const li = el('li', { className: 'joint' }, crossing(one.deck, two.deck), rest, el('span', { className: 'number', textContent: i + 1 }), head, heart); li.dataset.joint = i; // the same number as on the timeline of the deck
+  if (!isOpen) return li;
   const more = el('div', { className: 'more' }), job = (props, at) => { const b = el('button', { className: 'quiet', ...props }); b.dataset.job = ''; b.dataset.at = at; return b; };
   if (!a) more.append(el('p', { textContent: t.reason }), el('div', { className: 'row' }, el('button', { className: 'quiet', textContent: 'Go to it', onclick: () => goTo(Math.max(0, t.beat - 16)) }),
     job({ textContent: 'Try other versions', onclick: () => post('/app/offer', { place: i }) }, `o${i}`), t.picked ? job({ textContent: 'Let AuthoDeck choose', onclick: () => post('/app/release', { place: i }) }, `r${i}`) : null));
@@ -180,10 +197,12 @@ addEventListener('focus', () => post('/app/find-outputs')); // headphones may ha
 // ---- where the mix is, read from the deck next door
 let now = null; const live = () => { try { return $('deck').contentWindow.live; } catch { return null; } };
 function follow() {
-  const beat = state?.pause.on ? state.pause.waitsAtBeat : live()?.beat; if (beat == null || !state?.set) return;
-  const { songs, transitions } = state.set, t = transitions.findIndex((x, i) => beat >= x.beat && beat < Math.max(x.swap, x.beat + 8)), s = songs.findLastIndex((x) => beat >= x.beat), key = `${s}/${t}`;
+  const beat = state && resting() ? state.pause.waitsAtBeat : live()?.beat; if (beat == null || !state?.set) return;
+  const { songs, transitions } = state.set, t = transitions.findIndex((x, i) => beat >= x.beat && beat < Math.max(x.swap, x.beat + 8)), s = songs.findLastIndex((x) => beat >= x.beat), 
+    deck = resting() ? -1 : (live()?.score?.jumps ?? []).findIndex((x) => x.getAttribute('aria-current') === 'true'), key = `${s}/${t}/${deck}`;
   if (key === now) return; now = key;
   for (const r of $('songs2').children) r.setAttribute('aria-current', r.dataset.song != null ? +r.dataset.song === s : +r.dataset.joint === t);
+  document.querySelectorAll('#songs2 .number').forEach((n, i) => n.classList.toggle('on', i === deck)); // filled where the deck fills it
 }
 setInterval(follow, 250);
 const ready = setInterval(() => { if (live()) { clearInterval(ready); live().room.frame('deck', true); } }, 100); // start with the whole deck in view

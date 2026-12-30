@@ -6,8 +6,13 @@ namespace AuthoDeck.App;
 
 /// <summary>What a person asked for. It is remembered between runs.</summary>
 /// <param name="Speakers">The name of the output for the set, or null for the one the computer uses.</param>
+/// <param name="Calm">Play the warmup music while no set plays.</param>
+/// <param name="Volume">The slider for everything, from 0 to 1.</param>
+/// <param name="CalmVolume">The slider for the warmup music and the background, on top of the one for everything.</param>
+/// <param name="Liked">Use the transitions again that a person liked.</param>
 /// <param name="Headphones">The name of the output for previews, or null for the one the computer uses.</param>
-public sealed record Wishes(string[] Genres, int Songs, string Energy, bool Wordplay, string? Speakers = null, string? Headphones = null);
+public sealed record Wishes(string[] Genres, int Songs, string Energy, bool Wordplay, string? Speakers = null, string? Headphones = null, bool Calm = true,
+    double Volume = 1, double CalmVolume = 0.84, bool Liked = true);
 
 /// <summary>
 /// The set on the table and everything a person can do with it. The engine does the work, this class keeps the state.
@@ -50,11 +55,12 @@ public sealed partial class Studio : IDisposable
     private List<SavedSet> _saved = [];
     private string? _savedAs; // the name of the set on the table, while it is the same as the saved one
     private Mix? _mix;
-    private ITransport? _transport;
+    private Fader? _transport;
     private Audition? _audition;
     private Preflight.Booth? _booth;
     private int? _hearing;            // the version in the headphones
     private DateTime _hearingSince;
+    private bool _calmHushed;         // the warmup music waits for the end of the preview
     private string? _job, _problem;
     private CancellationTokenSource? _stop;
     private Task _work = Task.CompletedTask;
@@ -72,6 +78,7 @@ public sealed partial class Studio : IDisposable
         Preflight.Recall(Path.Combine(AppContext.BaseDirectory, "earlier-choices.jsonl"));
         Preflight.Recall(ChoicesFile);
         if (ReadFile<Wishes>(WishesFile) is { Genres: not null } wishes) _wishes = Checked(wishes);
+        _likes = ReadLikes();
         _last = ReadFile<SavedSet>(LastSetFile);
         if (!Complete(_last)) _last = null;
         Directory.CreateDirectory(SetsFolder);
@@ -96,6 +103,7 @@ public sealed partial class Studio : IDisposable
                 last = _mix is null ? _last?.Names : null,
                 saved = _saved.Select(s => new { id = s.Id, name = s.Name, songs = s.Names, seconds = s.Seconds }),
                 savedAs = _savedAs,
+                likes = _likes.Count,
                 used = Used(),
                 pause = DescribeBreak(),
                 set = _mix is null ? null : Describe(_mix),
@@ -139,6 +147,7 @@ public sealed partial class Studio : IDisposable
         {
             name = TechniqueLibrary.Get(p.Trick).Name,
             reason = p.Reason,
+            liked = Liked(mix.Set.Sides[i], mix.Set.Sides[i + 1], p),
             picked = _picks.ContainsKey(Joint(mix.Set.Sides[i], mix.Set.Sides[i + 1])),
             beat = mix.Score.Transitions[i].Enter,
             swap = mix.Score.Transitions[i].Swap,
@@ -156,9 +165,9 @@ public sealed partial class Studio : IDisposable
     public string? Moves() { lock (_gate) return OnDeck() is var (_, score, _, _) ? StemPlay.ForDeck(score).ToJson() : null; }
     public byte[]? Lamps() { lock (_gate) return OnDeck()?.Lamps; }
 
-    /// <summary>What the deck plays now: the background music while that mode is on, otherwise the set.</summary>
+    /// <summary>What the deck shows: the background music while that mode is on, otherwise the set. The warmup music only while there is no set.</summary>
     private (string Id, MixScore Score, byte[] Lamps, ITransport Transport)? OnDeck() =>
-        _break is { } b ? (b.Now.Id, b.Now.Score, b.Now.Lamps, b.Transport)
+        _break is { } b && !(b.Calm && _mix is not null) ? (b.Now.Id, b.Now.Score, b.Now.Lamps, b.Transport)
         : _mix is not null && _transport is not null ? (_mix.Id, _mix.Score, _mix.Lamps, _transport) : null;
 
     /// <summary>What was used since the start. No part of the program calls Claude or another paid service.</summary>
@@ -172,27 +181,36 @@ public sealed partial class Studio : IDisposable
 
     // ---- playing
 
-    public void Play() { lock (_gate) OnDeck()?.Transport.Play(); }
-    public void Pause() { lock (_gate) OnDeck()?.Transport.Pause(); }
+    public void Play()
+    {
+        if (Current() is not null) EndCalm(quick: true); // the person has chosen what to hear
+        lock (_gate)
+        {
+            _played |= _mix is not null;
+            OnDeck()?.Transport.Play();
+        }
+    }
+
+    public void Pause() { lock (_gate) { OnDeck()?.Transport.Pause(); if (_break is null or { Calm: false } || _mix is null) _tail?.Pause(); } }
     public void Seek(double beat) { lock (_gate) if (OnDeck() is var (_, score, _, transport)) transport.Seek(score.SecondsAt(Math.Clamp(beat, 0, score.Beats))); }
 
     // ---- jobs
 
-    public bool Make(string[] genres, int songs, string energy, bool wordplay) => Start("Making a set", async maker =>
+    public bool Make(string[] genres, int songs, string energy, bool wordplay, bool liked) => Start("Making a set", async maker =>
     {
         Wishes wishes;
         lock (_gate)
         {
-            wishes = _wishes = Checked(_wishes with { Genres = genres, Songs = songs, Energy = energy, Wordplay = wordplay });
+            wishes = _wishes = Checked(_wishes with { Genres = genres, Songs = songs, Energy = energy, Wordplay = wordplay, Liked = liked });
             WriteFile(WishesFile, _wishes);
         }
-        var pool = await maker.FindPool(wishes.Genres, wishes.Songs, shuffle: true, wishes.Wordplay);
+        var pool = await maker.FindPool(wishes.Genres, wishes.Songs, shuffle: true, wishes.Wordplay, LikedSongs(wishes));
         Name("Finding the best order");
         maker.Stop.ThrowIfCancellationRequested();
-        if (pool.Count < 2 || SetBuilder.Arrange(pool, Math.Min(wishes.Songs, pool.Count), wishes.Energy) is not { } set)
+        if (pool.Count < 2 || SetBuilder.Arrange(pool, Math.Min(wishes.Songs, pool.Count), wishes.Energy, liked: Likes()) is not { } set)
             throw new InvalidOperationException("Not enough songs that fit together were found. Try again, or choose more genres.");
         await Finish(maker, set.Sides, wishes.Energy, []);
-    });
+    }, calm: true);
 
     public bool OpenLast()
     {
@@ -220,7 +238,7 @@ public sealed partial class Studio : IDisposable
             Publish(maker, new SetBuilder.Set(sides, plans, 0), saved.Energy, saved.Picks, saved.Name);
         }
         else await Finish(maker, sides, saved.Energy, saved.Picks); // a song or a technique is gone, so it is planned again
-    });
+    }, calm: true);
 
     /// <summary>The transitions as they were, or null when this version of the program cannot play them any more.</summary>
     private static List<Plan>? PlansOf(SavedSet saved)
@@ -292,7 +310,7 @@ public sealed partial class Studio : IDisposable
         if (Current() is not { } mix) return false;
         return Start("Finding the best order", async maker =>
         {
-            if (SetBuilder.Arrange(mix.Set.Sides, mix.Set.Sides.Count, Energy()) is not { } set) throw new InvalidOperationException("No order works for all of these songs.");
+            if (SetBuilder.Arrange(mix.Set.Sides, mix.Set.Sides.Count, Energy(), liked: Likes()) is not { } set) throw new InvalidOperationException("No order works for all of these songs.");
             await Finish(maker, set.Sides, Energy(), Picks());
         });
     }
@@ -310,7 +328,7 @@ public sealed partial class Studio : IDisposable
             var set = mix.Set with { Sides = await maker.WithSections([.. mix.Set.Sides]) };
             side = (await maker.WithSections([side]))[0];
             Name("Planning the transitions");
-            Publish(maker, (next ? WithNext(mix, set, side) : SetBuilder.Finish(set, [side], Energy())) ?? throw new InvalidOperationException("This song does not fit there. The set stays as it was."), Energy(), Picks(), null);
+            Publish(maker, (next ? WithNext(mix, set, side) : SetBuilder.Finish(set, [side], Energy(), liked: Likes())) ?? throw new InvalidOperationException("This song does not fit there. The set stays as it was."), Energy(), Picks(), null);
         });
     }
 
@@ -320,7 +338,7 @@ public sealed partial class Studio : IDisposable
         double here, openFrom; // a set that plays goes on while the change is made
         lock (_gate)
         {
-            var seconds = _break?.ReturnTo ?? _transport?.Seconds ?? 0;
+            var seconds = _break is { Calm: false } b ? b.ReturnTo : _transport?.Seconds ?? 0;
             here = mix.Score.BeatAt(seconds);
             openFrom = mix.Score.BeatAt(seconds + (_break is null && _transport?.Playing == true ? 45 : 5));
         }
@@ -329,10 +347,10 @@ public sealed partial class Studio : IDisposable
         {
             if (mix.Score.Transitions[after].Enter <= here) continue;
             List<Side> rest = [side, .. set.Sides.Skip(after + 1)], order = [.. set.Sides.Take(after + 1), .. rest];
-            if (SetBuilder.Finish(new([.. set.Sides.Take(after + 1)], [.. set.Plans.Take(after)], 0), rest, Energy(), place => picks.GetValueOrDefault(Joint(order[place], order[place + 1]))) is { } longer
+            if (SetBuilder.Finish(new([.. set.Sides.Take(after + 1)], [.. set.Plans.Take(after)], 0), rest, Energy(), place => picks.GetValueOrDefault(Joint(order[place], order[place + 1])), Likes()) is { } longer
                 && SetBuilder.Score(longer).Transitions[after].Enter >= openFrom) return longer;
         }
-        return SetBuilder.Finish(set, [side], Energy());
+        return SetBuilder.Finish(set, [side], Energy(), liked: Likes());
     }
 
     /// <summary>Changes the moment of the party. The songs keep their order and the transitions follow the new moment.</summary>
@@ -404,7 +422,8 @@ public sealed partial class Studio : IDisposable
     {
         if (Current() is not { } mix || place < 0 || place >= mix.Set.Plans.Count) return false;
         var picks = Picks();
-        return picks.Remove(Joint(mix.Set.Sides[place], mix.Set.Sides[place + 1])) && Start("Choosing the transition", maker => Finish(maker, mix.Set.Sides, Energy(), picks));
+        var joint = Joint(mix.Set.Sides[place], mix.Set.Sides[place + 1]);
+        return picks.Remove(joint) && Start("Choosing the transition", maker => Finish(maker, mix.Set.Sides, Energy(), picks, joint));
     }
 
     /// <summary>Stops the running job. A model that is reading a song finishes that song first, which can take some seconds.</summary>
@@ -424,12 +443,14 @@ public sealed partial class Studio : IDisposable
     /// <summary>Songs on Audius with these words in the title or artist.</summary>
     public async Task<object> Search(string words) => (await _audius.Find(words)).Select(t => new { id = t.Id, title = t.Title, artist = t.User.Name, genre = t.Genre, bpm = t.Bpm, seconds = t.Duration });
 
-    private bool Start(string name, Func<SetMaker, Task> job)
+    /// <param name="calm">Play the warmup music meanwhile, unless a set plays.</param>
+    private bool Start(string name, Func<SetMaker, Task> job, bool calm = false)
     {
         lock (_gate)
         {
             if (_job is not null || _closed) return false;
             (_job, _problem, _stop) = (name, null, new CancellationTokenSource());
+            if (calm && _transport?.Playing != true) _played = false; // another set comes, and until it plays it is warmup time
             _notes.Clear();
             var stop = _stop;
             _work = Task.Run(async () =>
@@ -445,6 +466,7 @@ public sealed partial class Studio : IDisposable
                 if (Current() is not null) PrepareBreak(); // so that it can start at any moment
             });
         }
+        if (calm) StartCalm();
         Changed?.Invoke();
         return true;
     }
@@ -460,21 +482,22 @@ public sealed partial class Studio : IDisposable
     }
     private void Note(string line) { lock (_gate) _notes.Add(line.Trim()); Changed?.Invoke(); }
 
-    private Task Finish(SetMaker maker, IReadOnlyList<Side> sides, string energy, Dictionary<string, string> picks)
+    private Task Finish(SetMaker maker, IReadOnlyList<Side> sides, string energy, Dictionary<string, string> picks, string? open = null)
     {
         if (sides.Count < 2) throw new InvalidOperationException("A set needs at least two songs that can be played.");
-        return Finish(maker, new([sides[0]], [], 0), [.. sides.Skip(1)], energy, picks);
+        return Finish(maker, new([sides[0]], [], 0), [.. sides.Skip(1)], energy, picks, open);
     }
 
     /// <summary>Plans what is still open, makes the sound and puts the new mix on the deck.</summary>
-    private async Task Finish(SetMaker maker, SetBuilder.Set begun, List<Side> rest, string energy, Dictionary<string, string> picks)
+    /// <param name="open">The two songs where the program decides alone this time, even when a person liked a transition there.</param>
+    private async Task Finish(SetMaker maker, SetBuilder.Set begun, List<Side> rest, string energy, Dictionary<string, string> picks, string? open = null)
     {
         Name("Listening for drops and choruses");
         var sides = await maker.WithSections([.. begun.Sides, .. rest]);
         Name("Planning the transitions");
         begun = begun with { Sides = sides[..begun.Sides.Count] };
         rest = sides[begun.Sides.Count..];
-        var set = SetBuilder.Finish(begun, rest, energy, place => picks.GetValueOrDefault(Joint(sides[place], sides[place + 1])))
+        var set = SetBuilder.Finish(begun, rest, energy, place => picks.GetValueOrDefault(Joint(sides[place], sides[place + 1])), Likes(open))
             ?? throw new InvalidOperationException("These songs cannot follow each other in this order. The set stays as it was.");
         Publish(maker, set, energy, picks, null);
     }
@@ -497,7 +520,7 @@ public sealed partial class Studio : IDisposable
         {
             if (_closed) return;
             // During the background music the set waits somewhere, and it has to wait at the same place of the new mix.
-            var (start, playing) = _mix is not null && _transport is not null ? (SamePlace(_mix.Score, score, _mix.Score.BeatAt(_break?.ReturnTo ?? _transport.Seconds)), _break is null && _transport.Playing) : (0, false);
+            var (start, playing) = _mix is not null && _transport is not null ? (SamePlace(_mix.Score, score, _mix.Score.BeatAt(_break is { Calm: false } b ? b.ReturnTo : _transport.Seconds)), _break is null && _transport.Playing) : (0, false);
             StopHearing();
             _audition = null;
             _mix = new Mix(Guid.NewGuid().ToString("N"), set, score, sound.Stereo, sound.Lamps);
@@ -571,7 +594,25 @@ public sealed partial class Studio : IDisposable
         if (playing) _transport.Play();
     }
 
-    private ITransport Player(float[] stereo)
+    /// <summary>Moves the volume sliders. Null leaves one as it is.</summary>
+    public void SetVolume(double? all, double? calm)
+    {
+        lock (_gate)
+        {
+            _wishes = Checked(_wishes with { Volume = all ?? _wishes.Volume, CalmVolume = calm ?? _wishes.CalmVolume });
+            WriteFile(WishesFile, _wishes);
+            if (_transport is not null) _transport.Slider = _wishes.Volume;
+            foreach (var quiet in new[] { _break?.Transport, _tail }.OfType<Fader>()) quiet.Slider = CalmSlider;
+        }
+        Changed?.Invoke();
+    }
+
+    private double CalmSlider => _wishes.Volume * _wishes.CalmVolume;
+
+    /// <param name="calm">This is the warmup music or the background, which has its own slider.</param>
+    private Fader Player(float[] stereo, bool calm = false) => new(Speakers(stereo), calm ? CalmSlider : _wishes.Volume);
+
+    private ITransport Speakers(float[] stereo)
     {
         try { return _silent ? new SilentTransport(Length(stereo)) : new AudioTransport(stereo, Output(_wishes.Speakers)); }
         catch (Exception e)
@@ -594,9 +635,13 @@ public sealed partial class Studio : IDisposable
                 try
                 {
                     // Two mixes in one output would only be noise.
-                    if (Output(_wishes.Headphones) == Output(_wishes.Speakers)) OnDeck()?.Transport.Pause();
+                    if (Output(_wishes.Headphones) == Output(_wishes.Speakers)) {
+                        OnDeck()?.Transport.Pause();
+                        if (_break is { Calm: true, Transport.Playing: true } calm) { calm.Transport.Pause(); _calmHushed = true; }
+                    }
                     _booth ??= new Preflight.Booth(Output(_wishes.Headphones));
-                    _booth.Play(_audition.Sounds[version]);
+                    var level = (float)(Output(_wishes.Headphones) == Output(_wishes.Speakers) ? Fader.Gain(_wishes.Volume) : 1); // headphones have their own volume
+                    _booth.Play([.. _audition.Sounds[version].Select(x => x * level)]);
                 }
                 catch (Exception e)
                 {
@@ -621,6 +666,8 @@ public sealed partial class Studio : IDisposable
         if (_hearing is { } n && _audition is not null) _audition.Heard[n] += Math.Min((DateTime.UtcNow - _hearingSince).TotalSeconds, Length(_audition.Sounds[n]));
         _hearing = null;
         _booth?.Stop();
+        if (_calmHushed && _break is { Calm: true } calm) calm.Transport.Play();
+        _calmHushed = false;
     }
 
     // ---- small things
@@ -635,6 +682,8 @@ public sealed partial class Studio : IDisposable
     {
         Genres = w.Genres.Where(Genres.Contains).Distinct().ToArray() is { Length: > 0 } known ? known : SetMaker.UsualGenres,
         Songs = Math.Clamp(w.Songs, 2, 12),
+        Volume = Math.Clamp(w.Volume, 0, 1),
+        CalmVolume = Math.Clamp(w.CalmVolume, 0, 1),
         Energy = PartyEnergy.Modes.Contains(w.Energy) ? w.Energy : "party"
     };
 
@@ -670,7 +719,7 @@ public sealed partial class Studio : IDisposable
     public void Dispose()
     {
         Task work;
-        lock (_gate) { _closed = true; _stop?.Cancel(); _quit.Cancel(); work = Task.WhenAll(_work, _breakWork); StopHearing(); _booth?.Dispose(); _transport?.Dispose(); _transport = null; _break?.Transport.Dispose(); _break = null; }
+        lock (_gate) { _closed = true; _stop?.Cancel(); _quit.Cancel(); work = Task.WhenAll(_work, _breakWork); StopHearing(); _booth?.Dispose(); _transport?.Dispose(); _transport = null; _break?.Transport.Dispose(); _break = null; _tail?.Dispose(); _tail = null; }
         // Let a running model finish its step, but do not keep the closed window waiting for long.
         if (!work.Wait(TimeSpan.FromSeconds(3))) return;
         if (_models.IsValueCreated) _models.Value.Dispose();

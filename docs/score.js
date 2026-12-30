@@ -20,7 +20,9 @@ export class Score {
   pressed(id, beat) { return this.moves.some((m) => m.control === id && m.to > 0 && beat >= m.beat && beat < m.beat + Math.max(m.length, .25)); }
   presses(id, beat) { return this.moves.filter((m) => m.control === id && m.to > 0 && beat >= m.beat).length; }
   // Lamps that say more than "pressed": on, off, or undefined when the score has nothing about this lamp.
-  lampAt(id, beat) { let on; for (const l of this.lamps) if (l.control === id && beat >= l.beat) on = l.on; return on; }
+  lampAt(id, beat) { let at; for (const l of this.lamps) if (l.control === id && beat >= l.beat) at = l; return at && at.on && (!at.flash || this.blink(beat)); }
+  // Flashing lamps change every half second, as in Mixxx's FLX4 driver.
+  blink(beat) { return Math.floor(this.secondsAt(beat) * 2) % 2 === 0; }
   bpmAt(beat) {
     const t = this.tempo; let i = 0; while (i + 1 < t.length && t[i + 1].beat <= beat) i++;
     const a = t[i], b = t[i + 1]; return b && beat > a.beat ? a.bpm + (b.bpm - a.bpm) * (beat - a.beat) / (b.beat - a.beat) : a.bpm;

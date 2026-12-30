@@ -36,6 +36,7 @@ The legends are rendered with Chrome and the Inter font. Set `CHROME` if Chrome 
 
 ## Sources and limits
 
+- What each control does, and which lamps flash: `flx4-reference.md`, from Pioneer's manual and Mixxx's.
 - Positions: measured on the DDJ-FLX4 top view in the Mixxx manual, checked against the official product photos.
 - Heights: measured on the official front and rear photos. Undersides and hidden shapes are guesses.
 - Brand names are plain text, and the jog wheel centre has no logo.

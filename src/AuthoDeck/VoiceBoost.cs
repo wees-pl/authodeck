@@ -43,7 +43,8 @@ public static class VoiceBoost
         return new TrackAudio { SampleRate = rate, Left = left, Right = right };
     }
 
-    private static float[] Voice(float[] left, float[] right)
+    /// <summary>The voice of a stretch at 44.1 kHz, in mono. Quick, but with traces of the music.</summary>
+    internal static float[] Voice(float[] left, float[] right)
     {
         InferenceSession Open(string name)
         {

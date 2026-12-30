@@ -17,7 +17,7 @@
    "label": "IN",
    "kind": "button",
    "section": "Deck 1",
-   "help": "Sets the loop start at the playhead.",
+   "help": "Marks the loop start at the playhead. In a loop, hold it and turn the jog wheel to move the start.",
    "px": [
     93,
     131
@@ -47,7 +47,7 @@
    "label": "OUT",
    "kind": "button",
    "section": "Deck 1",
-   "help": "Sets the loop end and starts looping.",
+   "help": "Sets the loop end and starts looping. In a loop, hold it and turn the jog wheel to move the end.",
    "px": [
     197,
     131
@@ -712,7 +712,7 @@
    "label": "IN",
    "kind": "button",
    "section": "Deck 2",
-   "help": "Sets the loop start at the playhead.",
+   "help": "Marks the loop start at the playhead. In a loop, hold it and turn the jog wheel to move the start.",
    "px": [
     1372.5,
     131
@@ -742,7 +742,7 @@
    "label": "OUT",
    "kind": "button",
    "section": "Deck 2",
-   "help": "Sets the loop end and starts looping.",
+   "help": "Sets the loop end and starts looping. In a loop, hold it and turn the jog wheel to move the end.",
    "px": [
     1476.5,
     131
@@ -2048,7 +2048,7 @@
    "label": "SMART FADER",
    "kind": "button",
    "section": "Mixer",
-   "help": "Lets the crossfader blend volume, bass and tempo together.",
+   "help": "Lets the faders blend the tracks: they also move the tempo and the bass and add an echo.",
    "px": [
     748,
     918
@@ -2253,7 +2253,7 @@
    "label": "Beat FX ON/OFF",
    "kind": "button",
    "section": "Beat FX",
-   "help": "Switches the Beat FX on or off.",
+   "help": "Switches the Beat FX on or off. It flashes while the effect is on.",
    "px": [
     1211,
     918

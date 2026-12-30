@@ -1,7 +1,7 @@
 import { createDeck } from './deck.js';
 import { Score } from './score.js';
 import { controlName, deckOf, handling } from './actions.js';
-import { Booth, sixteenth, effectAt, prepare } from './sound.js';
+import { Booth, crossfade, sixteenth, effectAt, hands, prepare } from './sound.js';
 import { KEYS, MAX_STRETCH, costs, keySteps, tempoFit } from './fit.js';
 
 const $ = id => document.getElementById(id);
@@ -22,6 +22,10 @@ const WAYS = [
   ['reverb-wash', 'Reverb wash', 'The bass vanishes under a rising reverb and slams back in.'],
   ['voice-over-beat', 'Voice over new beat', 'The old music stops, but its voice sings on over the new beat.'],
   ['new-voice-first', 'New voice first', 'The new voice sings over the old beat. Then its own music drops.'],
+  ['bass-break-ride', 'Bass break', 'The bass leaves, the tempo slides, one beat of silence. Then the drop.'],
+  ['scratch-in', 'Scratch in', 'The first sound of the new song is scratched over the old beat.'],
+  ['cue-drums', 'Pad drums', 'The first hit of the drop is drummed on the pads, faster and faster.'],
+  ['fader-chops', 'Crossfader chops', 'Both songs run in step, and the crossfader cuts between them.'],
 ];
 const PLAIN = ['plain-crossfade', 'Plain crossfade'];
 const nameOf = Object.fromEntries([...WAYS, PLAIN]);
@@ -37,15 +41,15 @@ function load(trick) {
   }));
   return scores.get(trick);
 }
-// The pads switch the parts of a song: 1 is the voice, and 2, 3 and 4 together are the music. A lit pad plays.
-const plays = (score, beat) => (n, part) => score.lampAt(`deck${n}.pad${part === 'voice' ? 1 : 2}`, beat) !== false;
+// In SAMPLER mode the pads switch the parts of a song: 1 is the voice, and 2, 3 and 4 together are the music. A lit pad plays.
+const plays = (score, beat) => (n, part) => !score.lampAt(`deck${n}.mode_sampler`, beat) || score.lampAt(`deck${n}.pad${part === 'voice' ? 1 : 2}`, beat) !== false;
 // Pale is the fader, solid is the bass that comes through.
 function draw(score, svg, one, two) {
-  const W = 1000, H = 100, N = 480; let s = '';
+  const W = 1000, H = 100, N = 960; let s = '';
   for (const n of [1, 2]) {
-    const base = n * 50 - 2, vol = [], bass = [];
+    const base = n * 50 - 2, vol = [], bass = [], byHand = hands(score, n);
     for (let i = 0; i <= N; i++) {
-      const b = i / N * score.beats, on = score.running(n, Math.min(b, score.beats - .001)), v = on ? score.valueAt(`ch${n}.fader`, b) : 0, song = score.songs[n - 1], t = score.tracks[n - 1];
+      const b = i / N * score.beats, on = score.running(n, Math.min(b, score.beats - .001)) || byHand.some(m => b >= m.beat && b < m.beat + m.length * .8), v = on ? score.valueAt(`ch${n}.fader`, b) * crossfade(n, score.valueAt('crossfader', b)) : 0, song = score.songs[n - 1], t = score.tracks[n - 1];
       const has = song.parts[Math.floor((t.startSeconds * t.bpm / 60 + b - t.fromBeat) / 16) % 32] !== 'b' && plays(score, b)(n, 'music'), thin = 1 - Math.max(0, score.valueAt(`ch${n}.cfx`, b) * 2 - 1);
       vol.push(`${i / N * W},${(base - v * 45).toFixed(1)}`); bass.push(`${i / N * W},${(base - v * (has ? 1 : 0) * thin * Math.min(1, score.valueAt(`ch${n}.eq_low`, b) * 2) * 24).toFixed(1)}`);
     }
@@ -56,13 +60,13 @@ function draw(score, svg, one, two) {
 
 /* ---- Playing. With sound the audio clock leads, without it the page's own. */
 
-let score = null, trick = '', beat = 0, playing = false, booth = null, loud = false, deck = null, anchor = null, step = 0, shown = '', picking = 0;
+let score = null, trick = '', beat = 0, playing = false, booth = null, loud = false, deck = null, anchor = null, step = 0, cut = 0, shown = '', picking = 0;
 const held = new Map(); // controls the visitor has taken over
 const value = id => held.get(id) ?? score.valueAt(id, beat);
 const clockNow = () => loud ? booth.ctx.currentTime : performance.now() / 1000;
 const beatAt = seconds => { let a = 0, b = score.beats; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (score.secondsAt(m) < seconds) a = m; else b = m; } return (a + b) / 2; };
 
-function run(from = beat) { beat = from; step = Math.ceil(from * 4 - .001); anchor = { time: clockNow() + (loud ? .08 : 0), seconds: score.secondsAt(from) }; playing = true; pump(); label(); }
+function run(from = beat) { beat = from; step = Math.ceil(from * 4 - .001); cut = from; anchor = { time: clockNow() + (loud ? .08 : 0), seconds: score.secondsAt(from), beat: from }; playing = true; pump(); label(); }
 function halt() { playing = false; booth?.hush(); label(); }
 function pump() {
   if (!playing || !loud) return;
@@ -70,6 +74,14 @@ function pump() {
   const fx = held.has('fx.on') ? (held.get('fx.on') ? 'echo' : null) : effectAt(score, at);
   booth.mix(id => held.get(id) ?? score.valueAt(id, at), fx, score.bpmAt(at), now, plays(score, at));
   const time = b => anchor.time + score.secondsAt(b) - anchor.seconds;
+  // The crossfader: every place it goes to in the next moment, a long way in small steps.
+  const ahead = Math.min(score.beats, beatAt(anchor.seconds + now + .14 - anchor.time));
+  if (held.has('crossfader')) { booth.cross(held.get('crossfader'), now, true); cut = -1; }
+  else {
+    if (cut < 0 || cut === anchor.beat) { booth.cross(score.valueAt('crossfader', at), now, true); cut = at; }
+    for (const m of score.moves) if (m.control === 'crossfader') for (let k = 1, n = Math.ceil(m.length / .1); k <= n; k++) { const b = m.beat + m.length * (k - .5) / n; if (b >= cut && b < ahead) booth.cross(k === n ? m.to : m.from + (m.to - m.from) * k / n, time(b)); }
+    cut = Math.max(cut, ahead);
+  }
   while (step < score.beats * 4 && time(step / 4) < now + .14) sixteenth(booth, score, score.songs, step++, time);
 }
 setInterval(pump, 25);
@@ -113,7 +125,7 @@ let tipped = null, tipTimer = 0;
 function tip(c) {
   clearTimeout(tipTimer); if (c === tipped) return; tipped = c; $('tip').hidden = $('mark').hidden = !c; if (!c) return;
   $('tip').replaceChildren(el('b', { textContent: clock(score.secondsAt(c.beat)) }), ...c.moves.map(m => {
-    const how = handling(m, deck?.rig.controls.get(m.control)), n = deckOf(m.control), row = el('span', { className: n ? `c${n}` : '' }, m.say || how); if (m.say) row.append(el('small', { textContent: how })); return row;
+    const how = m.control.endsWith('.jog') && m.beats != null ? `${controlName(m.control)}: ${m.beats > 0 ? 'push' : 'pull back'}` : handling(m, deck?.rig.controls.get(m.control)), n = deckOf(m.control), row = el('span', { className: n ? `c${n}` : '' }, m.say || how); if (m.say) row.append(el('small', { textContent: how })); return row;
   }));
   const all = $('lanes').clientWidth, x = c.beat / score.beats * all, w = $('tip').offsetWidth; $('mark').style.left = `${x}px`; $('tip').style.left = `${Math.max(0, Math.min(all - w, x - w / 2))}px`;
 }
@@ -149,8 +161,8 @@ function apply() {
   if (!deck) return;
   const { rig } = deck;
   for (const id of score.controls) {
-    const c = rig.controls.get(id); if (!c || deck.held === id) continue;
-    if (c.kind === 'button') { rig.setControl(id, score.pressed(id, beat) ? 1 : 0); if (c.hasLight) lamp(id, held.has(id) ? !!held.get(id) : score.lampAt(id, beat) ?? (c.toggle ? score.presses(id, beat) % 2 === 1 : score.pressed(id, beat))); } else rig.setControl(id, value(id));
+    const c = rig.controls.get(id); if (!c || deck.held === id || id.endsWith('.jog') && score.running(+id[4], beat)) continue;
+    if (c.kind === 'button') { rig.setControl(id, score.pressed(id, beat) ? 1 : 0); if (c.hasLight) lamp(id, held.has(id) ? !!held.get(id) : score.lampAt(id, beat) ?? (c.toggle ? score.presses(id, beat) % 2 === 1 && (id !== 'fx.on' || score.blink(beat)) : score.pressed(id, beat))); } else rig.setControl(id, value(id));
   }
   for (const n of [1, 2]) lamp(`deck${n}.play`, score.running(n, beat) && playing);
   const touched = score.touched(beat).filter(id => rig.controls.has(id) && !held.has(id)); if (deck.hover) touched.push(deck.hover); rig.setHighlight(touched);

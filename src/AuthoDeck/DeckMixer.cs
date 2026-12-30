@@ -110,7 +110,9 @@ public static class DeckMixer
     private static Tape Play(MixScore score, DeckTrack deck, Source track, int frames)
     {
         // The deck starts a few milliseconds early to keep the first hit whole.
-        var first = Math.Max(0, (int)((score.SecondsAt(deck.FromBeat) - 0.02) * SampleRate));
+        // A scratch or a saved place can be heard even before that.
+        var first = Math.Max(0, (int)((score.SecondsAt(score.FirstSound(deck)) - 0.02) * SampleRate));
+        var runs = Math.Max(0, (int)((score.SecondsAt(deck.FromBeat) - 0.02) * SampleRate)) - first;
         var length = Math.Min(frames, (int)(score.SecondsAt(deck.ToBeat) * SampleRate)) - first;
         double Place(double seconds) => deck.SourceSeconds(score.LoopedBeat(deck, score.BeatAt(seconds + (double)first / SampleRate)));
         var speeds = new[] { deck.FromBeat, deck.ToBeat }.Concat(score.Tempo.Select(t => t.Beat).Where(b => b > deck.FromBeat && b < deck.ToBeat))
@@ -143,12 +145,15 @@ public static class DeckMixer
         }
         if (score.Stop(deck) is { } stop) StopRecord(score, deck, track.Audio, stop, first, left, right);
         const int ramp = 480;
+        Array.Clear(left, 0, runs);
+        Array.Clear(right, 0, runs);
         for (var i = 0; i < Math.Min(ramp, length); i++)
         {
             var open = (float)i / ramp;
-            if (deck.FromBeat > 0) (left[i], right[i]) = (left[i] * open, right[i] * open);
+            if (deck.FromBeat > 0 && runs + i < length) (left[runs + i], right[runs + i]) = (left[runs + i] * open, right[runs + i] * open);
             if (deck.ToBeat < score.Beats) (left[length - 1 - i], right[length - 1 - i]) = (left[length - 1 - i] * open, right[length - 1 - i] * open);
         }
+        HandPlay.Play(score, deck, track, first, length, left, right);
         return new Tape(first, left[..length], right[..length], locked);
     }
 
@@ -177,11 +182,17 @@ public static class DeckMixer
         }
     }
 
+    /// <summary>
+    /// How far the crossfader opens a channel. It has the sharp curve that scratching needs: both channels are fully open in the
+    /// middle and for half of the way to each side, and the other one closes near the end.
+    /// </summary>
+    public static double Crossfader(string channel, double at) => Math.Clamp((0.95 - (channel == "ch1" ? at : 1 - at)) / 0.2, 0, 1);
+
     private sealed class Channel(string name, Tape tape)
     {
         private readonly BassSplit _lowL = new(SampleRate), _lowR = new(SampleRate), _highL = new(SampleRate, 4000), _highR = new(SampleRate, 4000);
         private readonly Sweep _filterL = new(), _filterR = new();
-        private double _trim, _fader, _bass, _mid, _high, _faderTarget, _bassTarget, _midTarget, _highTarget;
+        private double _trim, _fader, _bass, _mid, _high, _faderTarget, _bassTarget, _midTarget, _highTarget, _cross = 1, _crossTarget = 1;
         private bool _started;
 
         /// <summary>The sound of this moment before the fader, for the level lamps.</summary>
@@ -191,12 +202,14 @@ public static class DeckMixer
         {
             _trim = TrimKnob.Gain(score.ValueAt($"{name}.trim", beat));
             _faderTarget = Math.Pow(score.ValueAt($"{name}.fader", beat), 1.5) * _trim;
+            _crossTarget = Crossfader(name, score.ValueAt("crossfader", beat));
             _bassTarget = Gain(score.ValueAt($"{name}.eq_low", beat));
             _midTarget = Gain(score.ValueAt($"{name}.eq_mid", beat));
             _highTarget = Gain(score.ValueAt($"{name}.eq_hi", beat));
             var cfx = Math.Clamp(score.ValueAt($"{name}.cfx", beat) * 2 - 1, -1, 1);
             _filterL.Set(cfx);
             _filterR.Set(cfx);
+            if (!_started) _cross = _crossTarget;
             if (!_started) (_fader, _bass, _mid, _high, _started) = (_faderTarget, _bassTarget, _midTarget, _highTarget, true);
 
             static double Gain(double knob) => knob <= 0.5 ? Math.Pow(knob * 2, 2) : 1 + (knob - 0.5) * 2;
@@ -210,8 +223,10 @@ public static class DeckMixer
             _high += (_highTarget - _high) * 0.005;
             var (bl, l) = Side(_lowL, _highL, _filterL.Next(i < tape.Left.Length ? tape.Left[i] : 0));
             var (br, r) = Side(_lowR, _highR, _filterR.Next(i < tape.Right.Length ? tape.Right[i] : 0));
+            _cross += (_crossTarget - _cross) * 0.01; // a cut is quicker, about 2 ms
+            var level = _fader * _cross;
             Power = ((bl + l) * (bl + l) + (br + r) * (br + r)) / 2 * _trim * _trim;
-            (bl, l, br, r) = (bl * _fader, l * _fader, br * _fader, r * _fader);
+            (bl, l, br, r) = (bl * level, l * level, br * level, r * level);
             return (bl + l, br + r, (bl * bl + br * br) / 2);
         }
 

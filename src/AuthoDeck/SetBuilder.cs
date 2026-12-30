@@ -10,11 +10,15 @@ public static class SetBuilder
 
     private const double OffCurve = 12; // cost of the calmest song where the wildest belongs
 
+    private const double Loved = -8, LovedElsewhere = -4; // what a transition that a person liked costs, at its own place or at another one
+
     /// <summary>Plans[i] leads from Sides[i] to Sides[i + 1].</summary>
     public sealed record Set(List<Side> Sides, List<Plan> Plans, double Cost);
 
     /// <summary>Builds the set one track at a time and keeps the most promising beginnings (a beam search).</summary>
-    public static Set? Arrange(IReadOnlyList<Side> pool, int count, string energy = "off")
+    /// <param name="allowed">Use only these techniques, or null for all.</param>
+    /// <param name="liked">The transitions between two songs that a person liked. Such songs like to follow each other again.</param>
+    public static Set? Arrange(IReadOnlyList<Side> pool, int count, string energy = "off", Func<string, bool>? allowed = null, Func<Side, Side, IReadOnlyList<Plan>>? liked = null)
     {
         // The energy is measured against the other songs on offer, so that a calm selection has a peak too.
         var feel = pool.AsParallel().AsOrdered().Select(s => SongEnergy.Read(s).Total).ToList();
@@ -25,7 +29,7 @@ public static class SetBuilder
         List<Set> sets = [.. pool.Select(s => new Set([s], [], Off(s, 0)))];
         for (var n = 1; n < count; n++)
         {
-            sets = [.. sets.AsParallel().AsOrdered().SelectMany(set => pool.Where(next => !set.Sides.Contains(next)).Select(next => Extend(set, next, PartyEnergy.At(energy, set.Plans.Count, count - 1)) is { } longer ? longer with { Cost = longer.Cost + Off(next, n) } : null))
+            sets = [.. sets.AsParallel().AsOrdered().SelectMany(set => pool.Where(next => !set.Sides.Contains(next)).Select(next => Extend(set, next, PartyEnergy.At(energy, set.Plans.Count, count - 1), allowed, liked) is { } longer ? longer with { Cost = longer.Cost + Off(next, n) } : null))
                 .OfType<Set>().OrderBy(s => s.Cost - 6 * Visited(s)).Take(Paths * pool.Count)];
             // Different endings survive, so that one lucky track does not fill the whole list.
             sets = [.. sets.GroupBy(s => s.Sides[^1]).SelectMany(g => g.Take(Paths))];
@@ -40,7 +44,8 @@ public static class SetBuilder
 
     /// <summary>Adds more tracks, already in order, to the beginning of a set.</summary>
     /// <param name="wanted">The kind of transition a person chose, by its place in the set, or null where the program decides.</param>
-    public static Set? Finish(Set begun, IReadOnlyList<Side> rest, string energy = "off", Func<int, string?>? wanted = null)
+    /// <param name="liked">The transitions between two songs that a person liked. They come back where nothing else is wanted.</param>
+    public static Set? Finish(Set begun, IReadOnlyList<Side> rest, string energy = "off", Func<int, string?>? wanted = null, Func<Side, Side, IReadOnlyList<Plan>>? liked = null)
     {
         List<Set> sets = [begun];
         var transitions = begun.Plans.Count + rest.Count;
@@ -48,9 +53,11 @@ public static class SetBuilder
         {
             var place = set.Plans.Count;
             var moment = PartyEnergy.At(energy, place, transitions);
-            if (wanted?.Invoke(place) is { } trick)
+            var trick = wanted?.Invoke(place);
+            if (Again(set, next, moment, liked, trick) is { } again) return [again];
+            if (trick is not null)
             {
-                var chosen = Options(set.Sides, set.Plans, next, moment, untested: true, anyPair: true).Where(o => o.Plan.Trick == trick).ToList();
+                var chosen = Options(set.Sides, set.Plans, next, moment, untested: true, anyPair: true, only: trick).Where(o => o.Plan.Trick == trick).ToList();
                 if (chosen.Count > 0) return chosen;
             }
             return Options(set.Sides, set.Plans, next, moment);
@@ -68,7 +75,7 @@ public static class SetBuilder
         var set = new Set([sides[0]], [], 0);
         for (var i = 0; i < tricks.Count; i++)
         {
-            var match = Options(set.Sides, set.Plans, sides[i + 1], untested: true, anyPair: true).Where(o => o.Plan.Trick == tricks[i]).ToList();
+            var match = Options(set.Sides, set.Plans, sides[i + 1], untested: true, anyPair: true, only: tricks[i]).Where(o => o.Plan.Trick == tricks[i]).ToList();
             if (match.Count == 0) return null;
             set = new Set([.. set.Sides, sides[i + 1]], [.. set.Plans, match[0].Plan], set.Cost + match[0].Cost);
         }
@@ -77,8 +84,37 @@ public static class SetBuilder
 
     private static int Visited(Set set) => set.Sides.Select(s => s.Track.Genre).Distinct().Count();
 
-    private static Set? Extend(Set set, Side next, Moment? moment) =>
-        Options(set.Sides, set.Plans, next, moment) is [var (plan, cost), ..] ? new Set([.. set.Sides, next], [.. set.Plans, plan], set.Cost + cost) : null;
+    private static Set? Extend(Set set, Side next, Moment? moment, Func<string, bool>? allowed, Func<Side, Side, IReadOnlyList<Plan>>? liked) =>
+        (Again(set, next, moment, liked, null) ?? Options(set.Sides, set.Plans, next, moment, allowed: allowed).Select(o => ((Plan Plan, double Cost)?)o).FirstOrDefault()) is var (plan, cost)
+            ? new Set([.. set.Sides, next], [.. set.Plans, plan], set.Cost + cost) : null;
+
+    /// <summary>A transition between these two songs that a person liked: exactly the same if there is room for it, otherwise the same kind at another place. Null when there is none.</summary>
+    /// <param name="only">Just this kind, or null for all.</param>
+    private static (Plan Plan, double Cost)? Again(Set set, Side next, Moment? moment, Func<Side, Side, IReadOnlyList<Plan>>? liked, string? only)
+    {
+        var known = (liked?.Invoke(set.Sides[^1], next) ?? []).Where(p => only is null || p.Trick == only).ToList();
+        if (known.Count == 0) return null;
+        var room = ExitCosts(set.Sides, set.Plans);
+        foreach (var plan in known)
+            if ((room is null ? 0 : room(plan.Exit)) is { } cost) return (plan, Loved + cost);
+        foreach (var trick in known.Select(p => p.Trick).Distinct())
+            if (Options(set.Sides, set.Plans, next, moment, untested: true, only: trick).Where(o => o.Plan.Trick == trick).Select(o => o.Plan).FirstOrDefault() is { } plan) return (plan, LovedElsewhere);
+        return null;
+    }
+
+    /// <summary>The cost of leaving the last song at a beat, or null where it is too early. The first song can be left anywhere.</summary>
+    private static Func<int, double?>? ExitCosts(IReadOnlyList<Side> sides, IReadOnlyList<Plan> plans)
+    {
+        if (plans.Count == 0) return null;
+        var (current, before) = (sides[^1], plans[^1]);
+        var (ready, takeover) = (Ready(before, sides[^2], current), before.Takeover);
+        return exit =>
+        {
+            var seconds = (exit - takeover) * 60 / current.Grid.Bpm;
+            if (exit < ready + 24 || seconds < ShortestPlay) return null;
+            return Math.Max(0, Math.Max(GoodPlay - seconds, seconds - LongPlay)) / 12;
+        };
+    }
 
     /// <summary>
     /// The best plan of each kind for following the last side with the next track, best first.
@@ -86,26 +122,17 @@ public static class SetBuilder
     /// </summary>
     /// <param name="moment">Where the party is, which decides between a blend, a build-up and a cut.</param>
     /// <param name="untested">Also offer techniques that no person has picked yet.</param>
+    /// <param name="only">Look at just this technique, which is quicker.</param>
+    /// <param name="allowed">Use only these techniques, and no wordplay.</param>
     /// <param name="anyPair">Also offer moves for a few chosen pairs where this pair does not suit them.</param>
-    public static List<(Plan Plan, double Cost)> Options(IReadOnlyList<Side> sides, IReadOnlyList<Plan> plans, Side next, Moment? moment = null, bool untested = false, bool anyPair = false)
+    public static List<(Plan Plan, double Cost)> Options(IReadOnlyList<Side> sides, IReadOnlyList<Plan> plans, Side next, Moment? moment = null, bool untested = false, bool anyPair = false, string? only = null, Func<string, bool>? allowed = null)
     {
         var current = sides[^1];
-        Func<int, double?>? exitCosts = null;
-        if (plans.Count > 0)
-        {
-            var before = plans[^1];
-            var (ready, takeover) = (Ready(before, sides[^2], current), before.Takeover);
-            exitCosts = exit =>
-            {
-                var seconds = (exit - takeover) * 60 / current.Grid.Bpm;
-                if (exit < ready + 24 || seconds < ShortestPlay) return null;
-                return Math.Max(0, Math.Max(GoodPlay - seconds, seconds - LongPlay)) / 12;
-            };
-        }
+        var exitCosts = ExitCosts(sides, plans);
         var steps = Keys.Distance(current, next);
         List<(Plan, double Cost)> options = [];
-        var candidates = TechniqueLibrary.All.Select(t => t.Id).Where(t => untested || TechniqueLibrary.Trusted(t)).Select(t => Planner.Best(current, next, t, exitCosts))
-            .Append(Wordplay.ForSet(current, next, exitCosts)).OfType<Plan>();
+        var candidates = TechniqueLibrary.All.Select(t => t.Id).Where(t => (only is null || t == only) && allowed?.Invoke(t) != false && (untested || TechniqueLibrary.Trusted(t))).Select(t => Planner.Best(current, next, t, exitCosts, anyPair))
+            .Append(allowed is null ? Wordplay.ForSet(current, next, exitCosts) : null).OfType<Plan>();
         foreach (var found in candidates)
         {
             var (plan, trick) = (found, found.Trick);
@@ -158,7 +185,7 @@ public static class SetBuilder
             foreach (var (name, value) in pair.Start)
             {
                 var control = name == "fx.channel" ? name : Swap(name, swapped);
-                var wanted = name == "fx.channel" && swapped && value == 0 ? 0.5 : value;
+                var wanted = name == "fx.channel" && swapped && value == 0 ? 0.5 : name == "crossfader" && swapped ? 1 - value : value;
                 if (i == 0) (start[control], now[control]) = (wanted, wanted);
                 else if (Math.Abs(now[control] - wanted) > 1e-6 && (effect || name is not ("fx.channel" or "fx.depth")))
                 {
@@ -175,8 +202,11 @@ public static class SetBuilder
             foreach (var m in pair.Moves)
             {
                 var control = Swap(m.Control, swapped);
-                moves.Add(m with { Control = control, Beat = Mix(m.Beat), Length = m.Length / ratio, Ends = m.Ends is { } end ? Mix(end) : null });
-                if (!control.StartsWith("fx.") || control == "fx.depth") now[control] = m.To;
+                // The crossfader has the old track on its other side in every second transition.
+                var (off, to) = control == "crossfader" && swapped ? (1 - m.From, 1 - m.To) : (m.From, m.To);
+                moves.Add(m with { Control = control, Beat = Mix(m.Beat), Length = m.Length / ratio, From = off, To = to,
+                    Ends = m.Ends is { } end ? Mix(end) : null, Cue = m.Cue is { } cue ? Mix(cue) : null });
+                if (!control.StartsWith("fx.") || control == "fx.depth") now[control] = to;
             }
 
             double enter = Mix(pair.Enter), nextRatio = TechniqueLibrary.Get(plan.Trick).Jump ? 1 : ratio * plan.Ratio;

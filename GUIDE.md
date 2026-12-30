@@ -56,6 +56,8 @@ Every transition is data in `techniques/*.json`, not code. A technique says whic
 | `5-flx4-creator.json` | Five moves that DJ Blakey shows on the DDJ-FLX4, heard and approved |
 | `6-trending.json` | A loop of the new voice into its drop, heard and approved |
 | `7-voices.json` | Two moves with a voice alone: the old voice over the new beat, and the new voice over the old beat. Heard and approved, so automatic sets use them |
+| `8-bass-breaks.json` | Four moves heard in a one-hour Siangyoo set: a part without bass, one beat of silence, then the drop. Two of them hide a tempo change. Heard and approved. The jump and the drop after the old bass is out are offered only where they clearly fit |
+| `9-hands.json` | Four moves played by hand: a scratch, a drum roll on the cue pads, crossfader chops, and one word that plays the next tune. Heard and approved, so automatic sets use them. The chops and the word are offered only where they clearly fit |
 
 A technique with `"trusted": false` is **new**. The program never uses it alone. The preflight offers one as the last version and marks it NEW. Once you have listened to it for at least 8 seconds and picked it, the program may use it in any set. That is remembered in `choices.jsonl`.
 
@@ -68,9 +70,15 @@ Put a new `.json` file with a list of techniques into `techniques/`. An example 
 - `style` is what it does to the energy: `blend`, `build` or `cut`. Sets prefer blends at the start and the end, build-ups while the energy rises, and cuts at the peak (`PartyEnergy.cs`).
 - `base` is the starting cost. Lower means that the planner likes it more.
 - `ride: true` moves both tempos to that of the new track during the overlap.
+- `lands` is the beat after the takeover where the big moment of the new track comes, if that is later than beat 0. The planner lines it up with a clear start of a drop or chorus.
 - `limit` is for moves that suit only a few pairs. The planner and the preflight offer them only when the whole cost stays below it.
 - `sources` names entries of our notes on creators' mixes, which are not part of this repository. It stays empty for your own ideas.
 - `moves` can use the faders, `eq_low`, `eq_mid`, `eq_hi` and `cfx` of `ch1` and `ch2`, the buttons `fx.on` and `fx.select`, `fx.depth`, and `loop_in`, `loop_4beat`, `loop_half`, `loop_out`, `jog` (spinback) and `play` (vinyl brake) of `deck1`. `beats` is the length of a `loop_in`, or how long the brake takes. `deck2` can use `loop_in` with `ends` and `loop_out`: a saved loop of the new track, whose last beat ends at `ends` and which is left there.
+- `crossfader` is 0 on the side of the old track, 1 on the side of the new one and 0.5 in the middle, where both are fully open. It has the sharp curve that chops need, and it has to end in the middle.
+- `jog` with `beats` is a scratch: the hand moves the record by that many beats during `length`, and back when the number is negative. Between two of them the record stands still. The first one can say with `cue` where the record is held. Without `beats`, `jog` is a spinback.
+- `pad1` to `pad8` with `cue` jump to a saved place, given as a beat on the same scale as `beat`. Before the new track starts, a pad only sounds while it is held (`length`). `semitones` plays just the voice from that place, higher or lower.
+- Scratches and pads of `deck2` must come before the new track starts, and a scratch has to end on the place where it starts. A deck cannot use them together with loops, a spin, a brake, `voice` or `music`.
+- `tune: true` adds the notes for a word of the old track by itself. The planner drops the technique when the old track has no clearly held note or the new one has no clear tune.
 - `deck1.voice`, `deck1.music`, `deck2.voice` and `deck2.music` set the level of the voice and of everything else in a song, from 1 (normal) to 0 (silent). A new track always starts with both at 1. Such a deck cannot use a loop, a spin or a brake in the same technique.
 - `voiceMoves` are extra moves for two voices at once. The planner uses them when they help.
 
@@ -88,6 +96,21 @@ Put a new `.json` file with a list of techniques into `techniques/`. An example 
 | `tempo` with `min` | The tempos differ by at least this much, for example 0.02 for 2% |
 
 The program checks the library when it starts. It stops with a message if a technique uses a control it cannot play, plays two basslines at once, leaves an effect on, or does not return the knobs of the new track to the middle.
+
+## Real buttons
+
+The names in `moves` are short. `StemPlay.ForDeck` turns some of them into what a hand does on a real DDJ-FLX4, only for the 3D deck. The sound does not change.
+
+| In `moves` | On the deck | Why |
+| --- | --- | --- |
+| `loop_in` with `beats` | SHIFT + BEAT JUMP (BEAT LOOP mode), then the pad with that length: 1/4, 1/2, 1, 2, 4, 8, 16, 32 | IN alone only marks the start |
+| `loop_in` with `ends` | A pad in HOT CUE mode, where the loop was saved before | Pioneer: hold 4 BEAT/EXIT and press a pad to save one |
+| `loop_out` | 4 BEAT/EXIT | In a running loop, OUT moves its end |
+| pads with `semitones` | KEYBOARD mode: pads 5 to 8 are 0 to +3, pads 1 to 4 are +4 to +7. SHIFT with pad 7 or 8 moves them all up or down | Pioneer's default layout |
+
+Check new moves against both sources: [Pioneer's manual](https://downloads.support.alphatheta.com/manuals/dj-controllers/DDJ-FLX4/DDJ-FLX4_DRI1804A_manual.pdf) with its [diagram for rekordbox](https://www.pioneerdj.com/-/media/pioneerdj/software-info/controller/ddj-flx4/ddj-flx4_hardwarediagram_rekordbox_e1.pdf), and [Mixxx's FLX4 page](https://manual.mixxx.org/2.6/pl/hardware/controllers/pioneer_ddj_flx4). They describe different programs, so say which one a detail comes from.
+
+Neither manual describes a vinyl brake on PLAY/PAUSE (`play` of `deck1`). On a real FLX4 that depends on the DJ program.
 
 ## How it chooses
 
@@ -116,7 +139,9 @@ Every song in a set gets the same loudness while it plays alone, measured in LUF
 | `Sections.cs` | Finds the parts of a song, in whole beats, with a confidence |
 | `Stems.cs`, `LogSpectrum.cs` | Prepare the sound for the section model: bass, drums, voice and the rest, as pitch bands |
 | `VoiceSplitter.cs` | Takes the voice out of a stretch of a song, clean enough to play alone |
-| `StemPlay.cs` | Plays the voice and the music of a deck at different levels, and makes a lonely voice loud enough for the other song. The 3D deck shows this on the pads as Serato DJ Lite lays them out, in the SAMPLER pad mode: 1 is the voice, and 2, 3 and 4 together are the music. A pad is lit while its part plays |
+| `StemPlay.cs` | Plays the voice and the music of a deck at different levels, and makes a lonely voice loud enough for the other song. The 3D deck shows this on the pads as Serato DJ Lite lays them out, in the SAMPLER pad mode: 1 is the voice, and 2, 3 and 4 together are the music. It also decides the lamps of the pads on both decks: the button of the current pad mode stays lit, in HOT CUE only pads with a saved place are lit, in KEYBOARD all pads, in SAMPLER a pad while its part plays, and in BEAT LOOP the pad of the running loop. Some moves of the score are shown with the buttons that a real FLX4 needs for them, see [Real buttons](#real-buttons) |
+| `HandPlay.cs` | Scratches, jumps to saved places and notes on the pads |
+| `TunePlay.cs` | Finds a word that holds one note, reads the tune of the next song and turns it into notes. The word is searched once for each song, about 10 seconds, and only its place, pitch and length are kept. Of the places where the new song could start, it takes one with a clear and lively tune |
 | `KeyFinder.cs` | Finds the key of a song, or of a stretch of it, with the chance of all 24 keys. Can also say how many semitones make one song fit another |
 | `LoudnessMeter.cs` | Measures loudness close to how people hear it (ITU-R BS.1770) |
 | `TrimKnob.cs` | Turns the measured loudness into moves of the TRIM knobs, which the mixer then follows |
@@ -127,7 +152,7 @@ Every song in a set gets the same loudness while it plays alone, measured in LUF
 | `Preflight.cs` | Plays the versions in the headphones and keeps your choices in `choices.jsonl`, with the seconds you listened to each version |
 | `MixScore.cs` | The timed control moves and the tempo, using the control names of the 3D DDJ-FLX4 |
 | `KeyLock.cs` | Changes the tempo without changing the pitch |
-| `DeckMixer.cs` | Two decks with fader, EQ, low and high pass filter, loops, spinback, vinyl brake, echo and reverb |
+| `DeckMixer.cs` | Two decks with fader, EQ, crossfader, low and high pass filter, loops, spinback, vinyl brake, echo and reverb |
 | `DeckShow.cs`, `deck/` | The 3D deck in the browser |
 | `LevelMeter.cs` | The level lamps of the two channels, measured from the sound |
 | `Player.cs` | Plays the result without the 3D deck |
@@ -142,7 +167,8 @@ Where all the models come from is in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 - Tracks without one steady tempo are skipped, such as loose lo-fi or live recordings.
 - The phrase start is an estimate, so a swap can land in the wrong place.
-- The key is right for about 7 of 10 songs, and in 8 of 10 it is right or fits just as well for mixing. Hip hop is the hardest. Nothing changes the key of a track yet.
+- The key is right for about 7 of 10 songs, and in 8 of 10 it is right or fits just as well for mixing. Hip hop is the hardest. Nothing changes the key of a whole track yet, only that of a single word (`TunePlay.cs`).
+- The tune of a song is read from the whole mix, so a busy part can give wrong notes. A real FLX4 plays whole semitones in KEYBOARD mode, while the program also corrects small differences in tuning.
 - The voice model can mistake a lead synth for a voice.
 - The numbers from the analysis (beats, voices and key) are kept between runs, so known tracks load faster.
 - A set only uses the first five minutes of a track.
@@ -154,7 +180,7 @@ Where all the models come from is in [THIRD-PARTY.md](THIRD-PARTY.md).
     dotnet run --project tests/AuthoDeck.Checks
     node tests/fit.mjs
 
-The first plays every technique of the library on made-up tracks as a plan, without network or sound. The second compares the rules on the web page with the planner.
+The first plays every technique of the library on made-up tracks as a plan, without network or sound. Only `word-tune` is left out, because it needs a real voice. The second compares the rules on the web page with the planner.
 
 ## The web page
 
@@ -168,7 +194,7 @@ The first plays every technique of the library on made-up tracks as a plan, with
 | `sound.js` | The three songs, calculated in the browser, and the mixer |
 | `fit.js` | The planner's rules for tempo, key and voices |
 | `tracks.json` | The songs as the planner sees them |
-| `scores/` | Eleven of the transitions, written by the planner |
+| `scores/` | Fifteen of the transitions, written by the planner |
 
 After a change to the planner or `tracks.json`:
 

@@ -124,7 +124,7 @@ function apply() {
   if (!rig || !score) return;
   for (const c of score.controls) {
     if (!rig.controls.has(c)) continue; const k = rig.get(c);
-    if (k.kind === 'button') { rig.setControl(c, score.pressed(c, beat) ? 1 : 0); if (k.hasLight) { const on = !!score.start[c], n = score.presses(c, beat); rig.setLight(c, score.lampAt(c, beat) ?? (k.toggle ? on !== (n % 2 === 1) : on || score.pressed(c, beat))); } }
+    if (k.kind === 'button') { rig.setControl(c, score.pressed(c, beat) ? 1 : 0); if (k.hasLight) { const on = !!score.start[c], n = score.presses(c, beat); const lit = score.lampAt(c, beat) ?? (k.toggle ? on !== (n % 2 === 1) : on || score.pressed(c, beat)); rig.setLight(c, lit && (c !== 'fx.on' || score.blink(beat))); } }
     else rig.setControl(c, score.valueAt(c, beat));
   }
   decks();
@@ -147,8 +147,8 @@ document.addEventListener('visibilitychange', () => room.redraw());
 
 room.loadDeck().then((deck) => {
   rig = new DeckRig(deck); rig.showMarker(false); rig.onchange = room.redraw;
-  for (const c of rig.controls.values()) if (c.hasLight && !/\.(loop_in|loop_out|cue|mode_hotcue|pad\d)$/.test(c.id)) rig.setLight(c.id, false);
-  for (const l of rig.leds.keys()) rig.setLight(l, l === 'led.midi');
+  for (const c of rig.controls.values()) if (c.hasLight && !/\.(loop_in|loop_out|cue|mode_hotcue)$/.test(c.id)) rig.setLight(c.id, false);
+  for (const l of rig.leds.keys()) rig.setLight(l, false);        // the MIDI lamp is for Bluetooth and stays dark over USB
   $('load').hidden = true; if (!score) $('say').textContent = 'Waiting for a mix.'; log(); apply(); room.redraw(); listen();
   window.live = { rig, room, get beat() { return beat; }, get score() { return score; }, get playing() { return playing; } };
 }).catch((e) => { console.error(e); fail('The 3D deck did not load. Reload the page to try again.'); });

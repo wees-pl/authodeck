@@ -4,12 +4,19 @@ using System.Text.Json.Serialization;
 namespace AuthoDeck;
 
 /// <summary>One timed move on a real control. Control names and 0-1 values match the 3D DDJ-FLX4. Buttons are held from Beat to Beat + Length.</summary>
-/// <param name="Beats">For LOOP IN the length of the loop, for PLAY the time the record takes to stop, both in beats of the track.</param>
+/// <param name="Beats">For LOOP IN the length of the loop, for PLAY the time the record takes to stop, both in beats of the track. For the jog wheel how far a hand moves the record, negative is back. A jog move without it is a spinback.</param>
 /// <param name="Ends">For LOOP IN with a loop that was saved earlier: the beat where the track would be just after the loop. Without it, the loop starts where the track is.</param>
+/// <param name="Cue">For a pad: the saved place it jumps to, as the beat where the track would be there. For the first move of a scratch: the place where the hand holds the record.</param>
+/// <param name="Semitones">For a pad in KEYBOARD mode: how much higher or lower the saved sound plays. It has the voice only, and stops when the pad is let go.</param>
 public sealed record Move(string Control, double Beat, double Length, double From, double To, string Say,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Beats = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Ends = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Ends = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Cue = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Semitones = null)
 {
+    [JsonIgnore] public bool IsStroke => Control.EndsWith(".jog") && Beats is not null;
+    [JsonIgnore] public bool IsCue => Control.Contains(".pad") && Cue is not null;
+
     /// <summary>The first beat of the sound that a LOOP IN repeats.</summary>
     public double LoopStart(double length) => Ends is { } end ? end - length : Beat;
 }
@@ -29,7 +36,8 @@ public sealed record DeckTrack(int Deck, string AudiusId, string Name, double Bp
 }
 
 /// <summary>From this beat on, the lamp of a button is on or off. For buttons whose lamp says more than "pressed right now".</summary>
-public sealed record Lamp(string Control, double Beat, bool On);
+/// <param name="Flash">It flashes instead of staying lit.</param>
+public sealed record Lamp(string Control, double Beat, bool On, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Flash = false);
 
 /// <summary>The new track enters at Enter, takes over at Swap, and the old track is gone at Gone. From and To are places in the list of tracks.</summary>
 public sealed record Transition(string Trick, double Enter, double Swap, double Gone, int From, int To, string Reason);
@@ -97,11 +105,23 @@ public sealed record MixScore(
     }
 
     /// <summary>
+    /// The scratches and jumps to saved places of a track. Those of a new track can come before it starts, while its deck stands still.
+    /// </summary>
+    public List<Move> Hands(DeckTrack track)
+    {
+        var free = Tracks.Where(t => t.Deck == track.Deck && t.FromBeat < track.FromBeat).Select(t => t.ToBeat).DefaultIfEmpty(0).Max();
+        return [.. Moves.Where(m => (m.IsStroke || m.IsCue) && m.Control[4] - '0' == track.Deck && m.Beat >= free && m.Beat < track.ToBeat).OrderBy(m => m.Beat)];
+    }
+
+    /// <summary>The beat where people first hear something of a track.</summary>
+    public double FirstSound(DeckTrack track) => Math.Min(track.FromBeat, Hands(track) is [var first, ..] ? first.Beat : track.FromBeat);
+
+    /// <summary>
     /// Where a hand stops the record: a spin of the jog wheel, or a press of PLAY, which slows the record down like vinyl.
     /// </summary>
     public (double From, double To, bool Spin)? Stop(DeckTrack track)
     {
-        var m = Moves.Where(m => (m.Control == $"deck{track.Deck}.jog" || m.Control == $"deck{track.Deck}.play") && m.Beat >= track.FromBeat && m.Beat < track.ToBeat).MinBy(m => m.Beat);
+        var m = Moves.Where(m => (m.Control == $"deck{track.Deck}.jog" && m.Beats is null || m.Control == $"deck{track.Deck}.play") && m.Beat >= track.FromBeat && m.Beat < track.ToBeat).MinBy(m => m.Beat);
         if (m is null) return null;
         var spin = m.Control.EndsWith("jog");
         return (m.Beat, m.Beat + (spin ? m.Length : m.Beats!.Value / track.BeatsPerBeat), spin);

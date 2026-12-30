@@ -18,6 +18,7 @@ internal static class Program
         {
             using var studio = new Studio(silent);
             using var server = new AppServer(studio);
+            studio.StartCalm();
             if (noWindow)
             {
                 Console.WriteLine($"AuthoDeck is at {server.Url}  Ctrl+C ends it.");

@@ -27,7 +27,8 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
 
     /// <summary>Tracks for a set. The listed tempo and key decide which ones are worth loading, and the genres take turns.</summary>
     /// <param name="wordplay">Also offer two well-known songs that share a phrase.</param>
-    public async Task<List<Side>> FindPool(IReadOnlyList<string> genres, int count, bool shuffle, bool wordplay)
+    /// <param name="together">Also offer these songs, which a person liked together.</param>
+    public async Task<List<Side>> FindPool(IReadOnlyList<string> genres, int count, bool shuffle, bool wordplay, IReadOnlyList<string>? together = null)
     {
         var lists = (await Task.WhenAll(genres.Select(g => audius.Search(g, 60, 200))))
             .Select(l => (shuffle ? l.OrderBy(_ => Random.Shared.Next()) : l.AsEnumerable()).Take(40).ToList()).ToList();
@@ -43,6 +44,15 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
             pool.AddRange((await Task.WhenAll(tracks.Select(t => Load(t, force: false, SetSeconds)))).OfType<Side>());
             foreach (var t in tracks) used.Add(t.User.Name);
         }
+        foreach (var id in (together ?? []).Distinct().Where(id => pool.All(s => s.Track.Id != id)).ToList())
+            try
+            {
+                var track = await audius.GetTrack(id);
+                if (await LoadForSet(track) is not { } side) continue;
+                pool.Add(side);
+                used.Add(track.User.Name);
+            }
+            catch (HttpRequestException) { Say("  A song that you liked is not on Audius any more."); }
         for (var round = 0; round < 3 * count && pool.Count < count + 3; round += 2)
         {
             List<AudiusTrack> batch = [];
@@ -104,7 +114,7 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
         // Every track gets the same loudness while it has the floor to itself.
         var levels = set.Sides.Select((s, i) =>
         {
-            var from = i == 0 ? set.Plans[0].Exit - 32 : set.Plans[i - 1].Entry + (int)(set.Plans[i - 1].Overlap * set.Plans[i - 1].Ratio);
+            var from = i == 0 ? set.Plans[0].Exit - 32 : set.Plans[i - 1].Entry + (int)((set.Plans[i - 1].Overlap + TechniqueLibrary.Get(set.Plans[i - 1].Trick).Lands) * set.Plans[i - 1].Ratio);
             return Loudness(s, from, i < set.Plans.Count ? Math.Max(16, set.Plans[i].Exit - from) : 64);
         }).ToList();
         var target = levels.Order().ElementAt(levels.Count / 2);
@@ -128,7 +138,7 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
     /// <summary>The new track is matched to the loudness of the old one, as a DJ does with the trim knob.</summary>
     public static List<DeckMixer.Source> PairSources(Plan plan, Side one, Side two)
     {
-        var trim = Trim(Loudness(one, plan.Exit - Planner.Lead, Planner.Lead), Loudness(two, plan.Takeover, 32));
+        var trim = Trim(Loudness(one, plan.Exit - Planner.Lead, Planner.Lead), Loudness(two, plan.Landing, 32));
         return [new(Spoken(one, plan), one.Grid, 1), new(two.Audio, two.Grid, trim * (plan.Words?.Tease.Lift ?? 1))];
     }
 
