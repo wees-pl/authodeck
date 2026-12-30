@@ -31,7 +31,7 @@ cd authodeck/src/AuthoDeckApp
 open AuthoDeck.app
 ```
 
-That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, and save it. Press the heart on a transition you like, and it can come back when those two songs meet again. Calm music plays while a set is being made, and during a break.
+That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, and save it. Press the heart on a transition you like, and it can come back when those two songs meet again. Warmup plays while a set is being made, and Background fills a break.
 
 ![The desktop app with a set and the 3D deck. The song names in the picture are made up](docs/img/app.webp)
 
@@ -75,7 +75,7 @@ flowchart LR
 | Folder | What is in it |
 |---|---|
 | `src/AuthoDeck` | The engine and the terminal program: listening, planning, mixing and playing |
-| `src/AuthoDeckApp` | The desktop app: its window, saved sets, liked transitions and calm music |
+| `src/AuthoDeckApp` | The desktop app: its window, saved sets, liked transitions, Warmup and Background |
 | `art/flx4` | The 3D deck: a Python list of 77 controls, the Blender script and the three.js viewer |
 | `tests` | `dotnet run --project tests/AuthoDeck.Checks` and `node tests/fit.mjs` |
 | `docs` | The web page |
