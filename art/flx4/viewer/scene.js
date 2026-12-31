@@ -23,6 +23,7 @@ export function createRoom({ stage, canvas, tabs, first = 'deck', fail, progress
   // Named cameras: what to look at (metres), from which direction, and how much must fit.
   const VIEWS = {
     deck: ['Whole deck', [0, .03, .0], [-.32, .82, 1], .55, .36], top: ['From above', [0, .04, 0], [0, 1, .0001], .5, .3],
+    front: ['Practice', [0, .035, -.022], [0, 1, .55], .53, .315],
     deck1: ['Deck 1', [-.158, .04, 0], [-.12, 1, .62], .19, .27], mixer: ['Mixer', [0, .04, .005], [0, 1, .55], .17, .27],
     deck2: ['Deck 2', [.158, .04, 0], [.12, 1, .62], .19, .27], rear: ['Sockets', [0, .03, -.1], [-.18, .35, -1], .5, .14] };
   let dirty = true, view = first, fly = null;
@@ -35,6 +36,9 @@ export function createRoom({ stage, canvas, tabs, first = 'deck', fail, progress
   }
   tabs.innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-v="${k}">${v[0]}</button>`).join('');
   tabs.onclick = (e) => { if (e.target.dataset.v) frame(e.target.dataset.v); };
+  // Where the camera is now, to come back to it later: a named view, or the place that a person has turned it to.
+  const look = () => ({ view, p: camera.position.clone(), t: orbit.target.clone() });
+  function lookAgain(l) { if (l.view) return frame(l.view); fly = { k: calm ? 1 : 0, p0: camera.position.clone(), t0: orbit.target.clone(), p: l.p, t: l.t }; view = null; for (const b of tabs.children) b.setAttribute('aria-pressed', false); dirty = true; }
   let sized = false;
   new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (!sized || view) frame(view || first, true); sized = true; dirty = true; }).observe(stage);
   orbit.addEventListener('change', () => { dirty = true; });
@@ -55,5 +59,5 @@ export function createRoom({ stage, canvas, tabs, first = 'deck', fail, progress
   }
   let last = performance.now();
   window.step = step; if (!window.__manual) renderer.setAnimationLoop((now) => { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); });
-  return Object.assign(room, { renderer, scene, camera, orbit, frame, loadDeck, redraw: () => { dirty = true; }, land: () => { fly = null; } });
+  return Object.assign(room, { renderer, scene, camera, orbit, frame, look, lookAgain, loadDeck, redraw: () => { dirty = true; }, land: () => { fly = null; } });
 }

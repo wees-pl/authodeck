@@ -18,8 +18,8 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
     public async Task<List<Side>> LoadAll(IEnumerable<string> ids)
     {
         List<Side> chosen = [];
-        foreach (var batch in ids.Distinct().Chunk(2))
-            chosen.AddRange((await Task.WhenAll(batch.Select(async id => await LoadForSet(await audius.GetTrack(id))))).OfType<Side>());
+        foreach (var batch in (await audius.GetTracks([.. ids.Distinct()], Stop)).Chunk(2))
+            chosen.AddRange((await Task.WhenAll(batch.Select(LoadForSet))).OfType<Side>());
         return chosen;
     }
 
@@ -30,9 +30,12 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
     /// <param name="together">Also offer these songs, which a person liked together.</param>
     public async Task<List<Side>> FindPool(IReadOnlyList<string> genres, int count, bool shuffle, bool wordplay, IReadOnlyList<string>? together = null)
     {
-        var lists = (await Task.WhenAll(genres.Select(g => audius.Search(g, 60, 200))))
+        var searches = genres.Select(g => audius.Search(g, 60, 200, Stop)).ToList();
+        try { await Task.WhenAll(searches); }
+        catch (HttpRequestException) when (searches.Any(s => s.IsCompletedSuccessfully)) { Say("Audius did not answer for every genre, so this set is made without some of them."); }
+        var lists = searches.Where(s => s.IsCompletedSuccessfully).Select(s => s.Result)
             .Select(l => (shuffle ? l.OrderBy(_ => Random.Shared.Next()) : l.AsEnumerable()).Take(40).ToList()).ToList();
-        Say($"Choosing from {lists.Sum(l => l.Count)} tracks in {genres.Count} genres.");
+        Say($"Choosing from {lists.Sum(l => l.Count)} tracks in {lists.Count} genres.");
         List<Side> pool = [];
         HashSet<string> used = [];
         // The builder decides if it uses them.
@@ -40,19 +43,11 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
         {
             var known = Wordplay.Pairs.Where(p => p.InSets).ToArray();
             var pair = known[shuffle ? Random.Shared.Next(known.Length) : 0];
-            var tracks = await Task.WhenAll(audius.GetTrack(pair.Out), audius.GetTrack(pair.In));
-            pool.AddRange((await Task.WhenAll(tracks.Select(t => Load(t, force: false, SetSeconds)))).OfType<Side>());
-            foreach (var t in tracks) used.Add(t.User.Name);
+            await Add([pair.Out, pair.In], "The two songs that share a phrase");
         }
-        foreach (var id in (together ?? []).Distinct().Where(id => pool.All(s => s.Track.Id != id)).ToList())
-            try
-            {
-                var track = await audius.GetTrack(id);
-                if (await LoadForSet(track) is not { } side) continue;
-                pool.Add(side);
-                used.Add(track.User.Name);
-            }
-            catch (HttpRequestException) { Say("  A song that you liked is not on Audius any more."); }
+        foreach (var pair in (together ?? []).Distinct().Where(id => pool.All(s => s.Track.Id != id)).Chunk(2).ToList())
+            await Add(pair, "Two songs that you liked together");
+        var lost = 0; // songs one after another that did not come
         for (var round = 0; round < 3 * count && pool.Count < count + 3; round += 2)
         {
             List<AudiusTrack> batch = [];
@@ -64,9 +59,32 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
                 batch.Add(pick);
                 used.Add(pick.User.Name); // one track for each artist
             }
-            pool.AddRange((await Task.WhenAll(batch.Select(t => Load(t, force: false, SetSeconds)))).OfType<Side>());
+            var loaded = await Task.WhenAll(batch.Select(TryLoad));
+            pool.AddRange(loaded.Select(l => l.Side).OfType<Side>());
+            lost = loaded.Any(l => l.Problem is null) ? 0 : lost + loaded.Length;
+            // With enough songs a smaller choice is better than a longer wait.
+            if (lost >= 4 && pool.Count >= Math.Max(2, count)) break;
+            if (lost >= 6 && loaded.Select(l => l.Problem).OfType<AudiusException>().FirstOrDefault() is { } problem) throw problem;
         }
         return pool;
+
+        async Task Add(string[] ids, string what)
+        {
+            try
+            {
+                var tracks = await audius.GetTracks(ids, Stop);
+                pool.AddRange((await Task.WhenAll(tracks.Select(LoadForSet))).OfType<Side>());
+                foreach (var t in tracks) used.Add(t.User.Name);
+            }
+            catch (AudiusException e) when (!e.Offline) { Say($"{what} did not come from Audius, so the set is made without them."); }
+        }
+
+        // Another song is as good as this one, so it gets only one chance.
+        async Task<(Side? Side, AudiusException? Problem)> TryLoad(AudiusTrack track)
+        {
+            try { return (await Load(track, force: false, SetSeconds, tries: 1), null); }
+            catch (AudiusException e) when (!e.Offline) { Say($"  {track}: Audius did not send it, so another song takes its place."); return (null, e); }
+        }
     }
 
     /// <summary>How badly two songs fit by their listed tempo and key.</summary>
@@ -76,10 +94,10 @@ public sealed class SetMaker(AudiusClient audius, Models models, Action<string>?
         return (stretch > Planner.MaxStretch ? 5 : stretch * 20) + Math.Min(4, Keys.Distance(a.Key, b.Key));
     }
 
-    public async Task<Side?> Load(AudiusTrack track, bool force, double maxSeconds = double.MaxValue)
+    public async Task<Side?> Load(AudiusTrack track, bool force, double maxSeconds = double.MaxValue, int? tries = null)
     {
         Stop.ThrowIfCancellationRequested();
-        var bytes = await audius.Stream(track);
+        var bytes = await audius.Stream(track, Stop, tries);
         return await Task.Run(() =>
         {
             Stop.ThrowIfCancellationRequested();

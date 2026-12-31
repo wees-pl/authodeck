@@ -68,7 +68,7 @@ public sealed record Technique(
 /// <summary>All techniques, read from techniques/*.json next to the program. Each one is checked before it is used.</summary>
 public static class TechniqueLibrary
 {
-    private static readonly string[] Knobs = ["fader", "eq_low", "eq_mid", "eq_hi", "cfx"], Whats = ["voice", "word", "bass", "energy", "drop", "lift", "genre", "section", "key", "tempo"], Parts = ["intro", "verse", "buildup", "chorus", "drop", "break", "outro"];
+    private static readonly string[] Knobs = ["fader", "eq_low", "eq_mid", "eq_hi", "cfx"], Whats = ["voice", "word", "bass", "sound", "energy", "drop", "lift", "genre", "section", "key", "tempo"], Parts = ["intro", "verse", "buildup", "chorus", "drop", "break", "outro"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
     private static readonly HashSet<string> Picked = [];
 
@@ -127,15 +127,12 @@ public static class TechniqueLibrary
         var loops = t.Moves.Where(m => m.Control is "deck2.loop_in" or "deck2.loop_out").OrderBy(m => m.Beat).ToList();
         if (loops.Count > 0 && !(loops is [{ Control: "deck2.loop_in", Ends: { } ends } first, { Control: "deck2.loop_out" } last] && first.Beat >= -t.Before && last.Beat <= 0 && ends == last.Beat))
             yield return "a loop of the new track needs one loop_in with ends, and one loop_out at that beat, not after the takeover";
-        // A new track has to be let go exactly where it takes over, or it would never be in step.
+        // The new track starts from its saved place, so the hands have to be off before.
         var hands = t.Moves.Where(m => m.Control.StartsWith("deck2") && (m.IsStroke || m.IsCue)).OrderBy(m => m.Beat).ToList();
         if (hands.Count > 0)
         {
             if (hands[^1].Beat + hands[^1].Length > -t.Before + 1e-6) yield return "scratches and pads of the new track end before it starts";
             if (hands[0].Cue is null) yield return "the first scratch or pad of the new track needs a cue";
-            double at = 0;
-            foreach (var m in hands) at = (m.Cue ?? at) + (m.IsStroke ? m.Beats!.Value : 0);
-            if (hands[^1].IsStroke && Math.Abs(at + t.Before) > 1e-6) yield return $"the scratch leaves the new track at beat {at}, not where it starts";
         }
         foreach (var deck in new[] { "deck1", "deck2" })
             if (t.Moves.Any(m => m.Control.StartsWith(deck) && (m.IsStroke || m.IsCue)) && t.Moves.Any(m => m.Control.StartsWith(deck) && !m.IsStroke && !m.IsCue))

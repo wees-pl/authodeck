@@ -1,0 +1,21 @@
+// Checks guide mode in the running desktop app: node src/guide_check.mjs [outdir] [place]
+import { chromium } from 'playwright-core'; import fs from 'fs';
+const [out = '/tmp', place = '5'] = process.argv.slice(2), base = 'http://localhost:5190/';
+const exe = ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium/chrome-linux/chrome', ...fs.readdirSync('/opt/pw-browsers').flatMap((d) => [`/opt/pw-browsers/${d}/chrome-linux/chrome`, `/opt/pw-browsers/${d}/chrome-linux64/chrome`])].find((f) => fs.existsSync(f));
+const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => (m.type() === 'error' || m.text().startsWith('POST')) && console.log('[page]', m.text()));
+await p.addInitScript(() => { window.__manual = true; if (window === top) { new EventSource('/app/events').onmessage = (e) => { window.state = JSON.parse(e.data); }; window.post = (a, d) => fetch(a, { method: 'POST', body: JSON.stringify(d) }).then(async (r) => { if (!r.ok) console.log('POST', a, r.status, await r.text()); }); } });
+await p.goto(base); const f = () => p.frames().find((x) => x.url().includes('/deck'));
+for (let i = 0; i < 60 && !(f() && await f().evaluate(() => !!window.live?.score).catch(() => 0)); i++) await p.waitForTimeout(500);
+await f().evaluate(() => { const r = live.room.renderer, o = r.render; r.render = function (...a) { if (window.draw) o.apply(r, a); }; let l = performance.now(); setInterval(() => { const n = performance.now(); step((n - l) / 1000); l = n; }, 16); });
+const snap = async (n) => { await f().evaluate(() => { window.draw = true; live.room.redraw(); step(0); window.draw = false; }); await p.screenshot({ path: `${out}/${n}.png` }); };
+const state = () => p.evaluate(() => { const l = state.lesson; return l && { speed: l.speed, stops: l.stops, practise: l.practise, waiting: l.waiting, steps: l.steps.map((s) => [s.beat, s.says, s.result?.score ?? null]) }; });
+const beat = () => f().evaluate(() => +live.beat.toFixed(2)), post = (a, d = {}) => p.evaluate(([a, d]) => post('/app/' + a, d), [a, d]);
+// Stop before a step; dragging the knob on the 3D deck goes on.
+await post('learn', { place: +place }); await post('lesson-speed', { speed: 1 }); await post('practise', { on: false }); await post('lesson-stops', { on: true }); await post('lesson-step', { step: 1 }); await p.waitForTimeout(3500);
+const w1 = await p.evaluate(() => state.lesson.waiting), at = await f().evaluate(() => { const c = live.rig.get('ch1.eq_low'); const v = c.node.getWorldPosition(live.room.camera.position.clone()).project(live.room.camera), r = live.room.renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, c.value]; }), fr = await p.locator('iframe').boundingBox();
+const x = fr.x + at[0], y = fr.y + at[1] - 4; await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(x, y + i * 10); await p.waitForTimeout(40); } await snap('7-drag'); await p.mouse.up(); await p.waitForTimeout(700);
+console.log('waiting', w1, '->', await p.evaluate(() => state.lesson.waiting), 'LOW', at[2], '->', await f().evaluate(() => live.rig.get('ch1.eq_low').value), 'hands', await (await fetch(base + 'hands').then((r) => { const rd = r.body.getReader(); return rd.read(); }).then((r) => new TextDecoder().decode(r.value).slice(0, 200))));
+await p.waitForTimeout(1500); console.log('mine', await p.evaluate(() => state.lesson.practise), 'result', JSON.stringify(await state()));
+await post('lesson-step', { step: 4 }); await p.waitForTimeout(2500); console.log('jump to 5: waits', await p.evaluate(() => state.lesson.waiting), JSON.stringify(await state()), 'fader and low on the page', await f().evaluate(() => [live.rig.get('ch1.fader').value, live.rig.get('ch1.eq_low').value]));
+await post('lesson-stops', { on: false }); await post('end-lesson'); await p.waitForTimeout(800); console.log('lesson over', await p.evaluate(() => state.lesson), 'beat', await beat(), 'songs', await f().evaluate(() => live.score.tracks?.length)); await snap('8-back'); await b.close(); process.exit();

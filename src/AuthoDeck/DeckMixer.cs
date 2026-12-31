@@ -18,7 +18,8 @@ public static class DeckMixer
 
     /// <param name="Checks">One for each transition.</param>
     /// <param name="Lamps">The channel level lamps over the whole mix, see <see cref="LevelMeter"/>.</param>
-    public sealed record Result(float[] Stereo, double Peak, List<Check> Checks, byte[] Lamps);
+    /// <param name="Gain">What the whole mix was turned down by.</param>
+    public sealed record Result(float[] Stereo, double Peak, List<Check> Checks, byte[] Lamps, double Gain);
 
     public static Result Render(MixScore score, IReadOnlyList<Source> sources)
     {
@@ -89,7 +90,7 @@ public static class DeckMixer
             }
             checks.Add(new Check(db, t.Gone - t.Enter >= 4 && !StemPlay.VoiceAlone(score, t) ? HitOffset(score, t, one, two) : null, one.Locked || two.Locked));
         }
-        return new Result(mix, peak * gain, checks, meter.Lamps());
+        return new Result(mix, peak * gain, checks, meter.Lamps(), gain);
 
         double Bass(Tape tape, double from, double to)
         {

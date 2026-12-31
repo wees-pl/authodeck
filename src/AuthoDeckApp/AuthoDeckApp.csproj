@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
+    <!-- Reads a DDJ-FLX4 over USB in a lesson. MIT licence. -->
+    <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
     <!-- The engine. It brings the models, the technique library and the 3D deck page with it. -->
     <ProjectReference Include="../AuthoDeck/AuthoDeck.csproj" />
     <None Include="ui/**" CopyToOutputDirectory="PreserveNewest" />

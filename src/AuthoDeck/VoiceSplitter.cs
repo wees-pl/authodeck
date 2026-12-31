@@ -26,13 +26,14 @@ public static class VoiceSplitter
     public static Action<string>? Say { get; set; } = Console.WriteLine;
 
     /// <summary>The voice between two places, in seconds. The same stretch of a track is only worked out once, and it stays in memory.</summary>
-    public static VoicePart Split(TrackAudio audio, double from, double to)
+    /// <param name="spare">Seconds at both ends that a stretch from memory may lack.</param>
+    public static VoicePart Split(TrackAudio audio, double from, double to, double spare = 0)
     {
         int first = Math.Max(0, (int)(from * audio.SampleRate)), last = Math.Min(audio.Length, (int)(to * audio.SampleRate));
         lock (Turn) // it uses every core already
         {
             var known = Done.GetOrCreateValue(audio);
-            if (known.Find(p => p.First <= first && p.First + p.Left.Length >= last) is { } part) return part;
+            if (known.Find(p => p.First <= first + spare * audio.SampleRate && p.First + p.Left.Length >= last - spare * audio.SampleRate) is { } part) return part;
             var model = ModelFile();
             using var used = Usage.Time("voice-alone");
             Say?.Invoke($"Taking the voice out of {(last - first) / (double)audio.SampleRate:0} seconds of a song. This can take a minute.");

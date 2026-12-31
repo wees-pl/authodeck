@@ -10,6 +10,7 @@
     "after": 0,
     "says": "The old loop gets shorter and thinner, slows to a stop like a record, and after a moment of near silence the new track drops at its own tempo. (Viral clip with 1.4 million views: near silence just before the drop.)",
     "needs": [
+      { "what": "sound", "track": "old", "from": -24, "to": -20, "weight": 8 },
       { "what": "bass", "track": "old", "from": -56, "to": -24, "weight": 4 },
       { "what": "drop", "track": "new", "weight": 5 },
       { "what": "energy", "track": "new", "weight": 1 }

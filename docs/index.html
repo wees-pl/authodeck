@@ -18,7 +18,7 @@
 <link rel="canonical" href="https://apps.wees.pl/authodeck/">
 <link rel="icon" type="image/png" href="img/icon.png">
 <link rel="preload" href="lib/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -93,7 +93,7 @@
       <div class="verdict">
         <div aria-live="polite"><h3 id="won"></h3><p id="why"></p></div>
         <div class="bars" id="bars"></div>
-        <p class="small">Penalty points, lowest wins. The rules are those in <code>Planner.cs</code>, for two songs that are the same all the way through. With real songs it also tries every sensible place to leave one and enter the other. The four newest moves are left out here: they need a real drop or chorus, or a first word worth scratching.</p>
+        <p class="small">Penalty points, lowest wins. The rules are those in <code>Planner.cs</code>, for two songs that are the same all the way through. With real songs it also tries every sensible place to leave one and enter the other. The four newest moves are left out here: they need a real drop or chorus, or a word worth scratching.</p>
       </div>
     </div>
   </div>
@@ -127,7 +127,7 @@ cost += 6 * loose / overlap + Math.Abs(stretch) * 40
 { "control": "ch2.eq_low",
   "beat": -1, "length": 1, "from": 0, "to": 0.5,
   "say": "...and bring the new bass in, in one motion." }</pre></li>
-      <li style="--c:var(--blue)"><div><h3>Two readers share one score</h3><p>The mixer turns the moves into sound and the 3D deck turns them into motion, so what you see is what you hear. Even the loudness of the songs is matched with the TRIM knobs. A person could follow the same score by hand, and that is the plan for a guide mode.</p></div>
+      <li style="--c:var(--blue)"><div><h3>Two readers share one score</h3><p>The mixer turns the moves into sound and the 3D deck turns them into motion, so what you see is what you hear. Even the loudness of the songs is matched with the TRIM knobs. A person can follow the same score by hand, and the lessons in the app are made from it.</p></div>
 <pre tabindex="0"><b>DeckMixer.cs</b>
 _bassTarget = Gain(score.ValueAt($"{name}.eq_low", beat));
 
@@ -183,6 +183,11 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
       <p>The desktop app shows the set, the deck and what comes next. Try other versions of a transition, or add a song while it plays. Press the heart on one you like, and it comes back when those two songs meet again. Warmup plays while a set is being made, and Background fills a break.</p>
     </div>
     <figure><img src="img/app.webp" alt="The desktop app: the songs of a set on the left, the 3D deck with its timeline on the right" width="1480" height="920" loading="lazy"><figcaption class="small">The song names in this picture are made up. In the app the songs come from Audius.</figcaption></figure>
+    <div class="split app">
+      <h2>Then learn to do it yourself</h2>
+      <p>Open a transition and press "Show me how". The deck makes the moves at half speed, at the same pitch, and says why. Then hold the keys on the cards, or drag the knobs, and make them yourself. White marks show where each control should be, and each step you make gets a score.</p>
+    </div>
+    <figure><img src="img/lesson.webp" alt="A lesson in the desktop app: the steps on the left, the deck with marks on its knobs, and cards that show which keys to hold" width="1480" height="920" loading="lazy"><figcaption class="small">A lesson for a bass swap. You hear the finished mix. Your own moves do not change the sound yet.</figcaption></figure>
   </div>
 </section>
 
@@ -190,7 +195,7 @@ knob(f'{c}.eq_low', 'LOW', px, 474, 'main',
   <div class="wrap">
     <h2>What to know before you try it</h2>
     <dl class="facts">
-      <div><dt>It is an early prototype</dt><dd>There is a first desktop app, and a terminal program with more options. The guide mode comes later. So far it has been tried on a Mac only.</dd></div>
+      <div><dt>It is an early prototype</dt><dd>There is a first desktop app, and a terminal program with more options. So far it has been tried on a Mac only, and the lessons with keys and mouse, not yet with a real DDJ-FLX4.</dd></div>
       <div><dt>Music comes from Audius</dt><dd>You need no files and no account. The program is meant for private use. Anything beyond that, such as playing in public or sharing a recorded mix, could need extra permission from Audius and the artists.</dd></div>
       <div><dt>It can misjudge a song</dt><dd>It finds the key of about 7 songs in 10 exactly. The start of a phrase is an estimate, and a lead synth can pass for a voice.</dd></div>
       <div><dt>Some songs are skipped</dt><dd>Live recordings and loose lo-fi without one steady tempo are left out. It cannot change the key of a whole song yet, only that of a single word.</dd></div>
@@ -232,6 +237,6 @@ dotnet run -c Release -- --set 5 --preflight --deck</pre>
     <p class="links"><a href="https://github.com/wees-pl/authodeck">Code</a><a href="https://github.com/wees-pl/authodeck/issues">Issues</a><a href="https://apps.wees.pl/">More projects</a></p>
   </div>
 </footer>
-<script type="module" src="page.js?v=4"></script>
+<script type="module" src="page.js?v=5"></script>
 </body>
 </html>

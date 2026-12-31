@@ -52,7 +52,7 @@ public static class StemPlay
             foreach (var track in deck.OrderBy(t => t.FromBeat))
             {
                 var mine = score.Moves.Where(m => m.Control.StartsWith(name) && m.Beat >= loaded && m.Beat < track.ToBeat).OrderBy(m => m.Beat).ToList();
-                next = [.. mine.Where(m => m.IsCue && m.Semitones is null).Select(m => m.Control[^1] - '0')];
+                next = [.. mine.Where(m => m.Control.Contains(".pad") && m.Semitones is null).Select(m => m.Control[^1] - '0')];
                 var notes = mine.Where(m => m.Semitones is not null).ToList();
                 if (notes.Count > 0) next.Add(1); // the word
                 var kept = mine.FirstOrDefault(m => m.Control.EndsWith("loop_in") && m.Ends is not null);

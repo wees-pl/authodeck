@@ -147,6 +147,7 @@ public static class Planner
                 "voice" => n.Weight * Math.Max(0, Mean(g.Vocals, from, to) - n.Max!.Value),
                 "word" => n.Weight * Math.Min(g.Vocals[from - 1], g.Vocals[from]),
                 "bass" => n.Weight * Missing(g.BassDb, from, to, usualBass ?? typical),
+                "sound" => n.Weight * Math.Clamp((Typical(g.LevelDb) - 5 - Quietest(from, to)) / 6, 0, 1),
                 "energy" => Math.Clamp((typical - 3 - Landing(from)) * n.Weight, 0, 5),
                 // A real drop is at least 4 dB louder than the three bars before it, and not quiet itself.
                 "section" => side.Sections is null ? 0 : n.Weight * (1 - Share(n.Is!, from, to)),
@@ -166,6 +167,8 @@ public static class Planner
         // How much of a stretch belongs to the wanted parts. An unknown part counts half.
         double Share(string[] kinds, int from, int to) => Enumerable.Range(from, Math.Max(1, to - from))
             .Average(b => side.SectionAt(b)?.Kind is { } k and not SectionKind.Unknown ? kinds.Contains(k.ToString().ToLowerInvariant()) ? 1 : 0 : 0.5);
+        // A brake or a spin needs something to bend. In a gap of the song it would only bend its noise.
+        double Quietest(int from, int to) => Enumerable.Range(from, Math.Max(1, to - from)).Min(b => At(g.LevelDb, b));
         double Landing(int at) => Mean(g.LevelDb, at, at + 16);
         double Rise(int at, int beats) => at == 0 ? 0 : Landing(at) - Mean(g.LevelDb, Math.Max(0, at - beats), at);
     }
@@ -235,6 +238,23 @@ public static class Planner
         return string.Join(" ", say);
     }
 
+    private const double SlowSong = 110; // BPM
+
+    /// <summary>
+    /// A hand rocks a record about three times a second, whatever the tempo is. In a slow song the whole scratch is therefore played
+    /// twice as fast, and two times.
+    /// </summary>
+    private static IEnumerable<Move> Twice(IReadOnlyList<Move> moves)
+    {
+        var begin = moves.Where(m => m.IsStroke).Min(m => m.Beat) - 0.02;
+        bool Hand(Move m) => m.IsStroke || m.Control == "crossfader" && m.Beat >= begin;
+        var last = moves.Where(Hand).MaxBy(m => m.Beat); // opens the crossfader for the new track
+        Move Faster(Move m) => m with { Beat = m.Beat / 2, Length = m.Length / 2, Beats = m.Beats / 2 };
+        return moves.Where(m => !Hand(m))
+            .Concat(moves.Where(m => Hand(m) && m != last).Select(Faster).Select(m => m with { Beat = m.Beat - 4, Cue = m.Cue / 2 }))
+            .Concat(moves.Where(Hand).Select(Faster).Select(m => m with { Cue = null }));
+    }
+
     /// <summary>Turns a plan into timed moves on the controls.</summary>
     public static MixScore Score(Plan plan, Side one, Side two, bool plain = false)
     {
@@ -260,10 +280,16 @@ public static class Planner
             if (plan.Notes is { } notes) moves.AddRange(TunePlay.Moves(notes, enter - plan.Exit, swap));
             // The jog wheel turns once in 1.8 seconds of music, like a record.
             double turned = 0;
+            // The hand moves the record at the speed of its own song, also when the old track is faster or slower.
+            var pace = technique.Jump ? Math.Clamp(g2.Bpm / g1.Bpm, 0.5, 2) : 1;
             var turn = 60 / g2.Bpm / 1.8;
-            moves.AddRange(technique.Moves.OrderBy(m => m.Beat).Select(m => m.IsStroke ? m with { From = turned, To = turned += m.Beats!.Value * turn } : m).ToList()
+            var scratch = technique.Moves.Any(m => m.IsStroke);
+            var piece = scratch ? ScratchPiece.Find(two, plan.Takeover) : null;
+            var place = piece is null ? 0 : (piece.Start - g2.TimeOf(plan.Takeover)) * g2.Bpm / 60 / plan.Ratio; // where the record is held
+            moves.AddRange((scratch && g1.Bpm < SlowSong ? Twice(technique.Moves) : technique.Moves).OrderBy(m => m.Beat).Select(m => m.IsStroke ? m with { Beats = m.Beats * pace, Cue = m.Cue * pace + place, Voice = piece!.Voice, From = turned, To = turned += m.Beats!.Value * pace * turn } : m).ToList()
                 .Concat(plan.CutMids ? technique.VoiceMoves! : [])
-                .Select(m => m with { Beat = swap + m.Beat, Ends = swap + m.Ends, Cue = swap + m.Cue, Say = m.Say.Replace("{bpm}", g2.Bpm.ToString("0.0")) }));
+                .Select(m => m with { Beat = swap + m.Beat, Ends = swap + m.Ends, Cue = swap + m.Cue, Say = m.Say.Replace("{bpm}", g2.Bpm.ToString("0.0")).Replace("{piece}", piece is { Voice: true } ? "word" : "hit") }));
+            if (scratch) moves.Add(new("deck2.pad1", swap, 0.5, 0, 1, $"Press HOT CUE pad 1 on the beat. The new track jumps to its saved place and runs, at its own {g2.Bpm:0.0} BPM."));
         }
         if (technique.Jump)
         {

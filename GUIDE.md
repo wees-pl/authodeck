@@ -75,9 +75,9 @@ Put a new `.json` file with a list of techniques into `techniques/`. An example 
 - `sources` names entries of our notes on creators' mixes, which are not part of this repository. It stays empty for your own ideas.
 - `moves` can use the faders, `eq_low`, `eq_mid`, `eq_hi` and `cfx` of `ch1` and `ch2`, the buttons `fx.on` and `fx.select`, `fx.depth`, and `loop_in`, `loop_4beat`, `loop_half`, `loop_out`, `jog` (spinback) and `play` (vinyl brake) of `deck1`. `beats` is the length of a `loop_in`, or how long the brake takes. `deck2` can use `loop_in` with `ends` and `loop_out`: a saved loop of the new track, whose last beat ends at `ends` and which is left there.
 - `crossfader` is 0 on the side of the old track, 1 on the side of the new one and 0.5 in the middle, where both are fully open. It has the sharp curve that chops need, and it has to end in the middle.
-- `jog` with `beats` is a scratch: the hand moves the record by that many beats during `length`, and back when the number is negative. Between two of them the record stands still. The first one can say with `cue` where the record is held. Without `beats`, `jog` is a spinback.
+- `jog` with `beats` (beats of the new track) is a scratch: the hand moves the record by that many beats during `length`, and back when the number is negative. Moves follow recordings of DJs: the hand swings like a pendulum, so the pitch rises and falls in every move, and no two are quite the same. A move slower than 1.1 times the song gets an even speed, so that a word stays a word. When the old song is slower than 110 BPM, the whole scratch is played twice as fast, two times. Let the first `cue` lie just before the sound. The `crossfader` can stay open while the hand turns: the pitch that dives at each turn is what makes it a scratch. The planner looks for the clearest word of the new track close to where it starts, or for a clear hit when nobody sings, and the `cue` of the first move is measured from there. `{piece}` in a text becomes "word" or "hit". A word is played by the voice with a little of the music behind it. Without `beats`, `jog` is a spinback.
 - `pad1` to `pad8` with `cue` jump to a saved place, given as a beat on the same scale as `beat`. Before the new track starts, a pad only sounds while it is held (`length`). `semitones` plays just the voice from that place, higher or lower.
-- Scratches and pads of `deck2` must come before the new track starts, and a scratch has to end on the place where it starts. A deck cannot use them together with loops, a spin, a brake, `voice` or `music`.
+- Scratches and pads of `deck2` must come before the new track starts. After a scratch the track is started with pad 1, because the word is rarely where it starts. A deck cannot use them together with loops, a spin, a brake, `voice` or `music`.
 - `tune: true` adds the notes for a word of the old track by itself. The planner drops the technique when the old track has no clearly held note or the new one has no clear tune.
 - `deck1.voice`, `deck1.music`, `deck2.voice` and `deck2.music` set the level of the voice and of everything else in a song, from 1 (normal) to 0 (silent). A new track always starts with both at 1. Such a deck cannot use a loop, a spin or a brake in the same technique.
 - `voiceMoves` are extra moves for two voices at once. The planner uses them when they help.
@@ -87,6 +87,7 @@ Put a new `.json` file with a list of techniques into `techniques/`. An example 
 | `voice` with `min` or `max` | Somebody should sing here, or nobody should |
 | `word` | A singer should not be cut off at this beat |
 | `bass` | The bassline should be there |
+| `sound` | No gap here, because a brake or a spin would only bend the noise of the song |
 | `energy` | The music should not be quiet here |
 | `drop` | The music should jump up here |
 | `lift` | The same, as a bonus |
@@ -141,6 +142,8 @@ Every song in a set gets the same loudness while it plays alone, measured in LUF
 | `VoiceSplitter.cs` | Takes the voice out of a stretch of a song, clean enough to play alone |
 | `StemPlay.cs` | Plays the voice and the music of a deck at different levels, and makes a lonely voice loud enough for the other song. The 3D deck shows this on the pads as Serato DJ Lite lays them out, in the SAMPLER pad mode: 1 is the voice, and 2, 3 and 4 together are the music. It also decides the lamps of the pads on both decks: the button of the current pad mode stays lit, in HOT CUE only pads with a saved place are lit, in KEYBOARD all pads, in SAMPLER a pad while its part plays, and in BEAT LOOP the pad of the running loop. Some moves of the score are shown with the buttons that a real FLX4 needs for them, see [Real buttons](#real-buttons) |
 | `HandPlay.cs` | Scratches, jumps to saved places and notes on the pads |
+| `ScratchPiece.cs` | Finds the word or hit of a song that is worth scratching |
+| `SlowScratch.cs` | Plays the scratches of a transition again with more time, for a slow lesson. Stretching a finished scratch would garble it |
 | `TunePlay.cs` | Finds a word that holds one note, reads the tune of the next song and turns it into notes. The word is searched once for each song, about 10 seconds, and only its place, pitch and length are kept. Of the places where the new song could start, it takes one with a clear and lively tune |
 | `KeyFinder.cs` | Finds the key of a song, or of a stretch of it, with the chance of all 24 keys. Can also say how many semitones make one song fit another |
 | `LoudnessMeter.cs` | Measures loudness close to how people hear it (ITU-R BS.1770) |

@@ -12,6 +12,7 @@ public static class HandPlay
     private const int Rate = DeckMixer.SampleRate, Join = 144; // 3 ms
     private const double Release = 0.03; // seconds that a note takes to fade out
     private const double Thump = 110;    // Hz. The words that are used lie above this
+    private const double Back = 0.2;     // the music under a scratched word, -14 dB
     private const double Hand = 1.4;     // short strokes sound quieter than a song that runs, so the DJ turns them up
     private const int Soft = 480;        // 10 ms for the start of a note, which has no drum to hide a click
 
@@ -24,6 +25,7 @@ public static class HandPlay
         var start = Math.Max(0, (int)((score.SecondsAt(deck.FromBeat) - 0.02) * Rate) - first);
         double behind = 0; // how many beats the deck is away from where it would be without hands
         double held = hands[0].Beat; // the place under the hand
+        (TrackAudio Audio, double Offset)? piece = null;
         for (var n = 0; n < hands.Count; n++)
         {
             var m = hands[n];
@@ -44,7 +46,8 @@ public static class HandPlay
                 var way = m.Beats!.Value / deck.BeatsPerBeat;
                 var lifted = At(m.Beat + m.Length);
                 var goesOn = n + 1 == hands.Count && !waiting;
-                Stroke(track.Audio, deck.SourceSeconds(held), deck.SourceSeconds(held + way), from, lifted, goesOn ? lifted : to);
+                var (record, offset) = m.Voice ? piece ??= Word(deck.SourceSeconds(held)) : (track.Audio, 0);
+                Stroke(record, deck.SourceSeconds(held) - offset, deck.SourceSeconds(held + way) - offset, from, lifted, goesOn ? lifted : to, n);
                 held += way;
                 behind = held - (m.Beat + m.Length);
                 if (goesOn && Math.Abs(behind) > 1e-6) Run(m.Beat + m.Length, held, lifted, length, 0);
@@ -63,6 +66,20 @@ public static class HandPlay
             double begin = score.SecondsAt(beat), source = deck.SourceSeconds(place), speed = deck.Speed(score.BpmAt(deck.FromBeat));
             double Place(double seconds) => beat < deck.FromBeat ? source + seconds * speed : deck.SourceSeconds(place + score.BeatAt(begin + seconds) - beat);
             Lay(Sound(track.Audio, to - from + Join, Place, 1, Math.Abs(speed - 1) > 0.015), from, to, Math.Max(to, silentUntil), Join, tail: tail);
+        }
+
+        // The word under the hand as a DJ would hear it with the music switched off, as loud as the song. Offset is its place in the track.
+        (TrackAudio Audio, double Offset) Word(double place)
+        {
+            var part = VoiceSplitter.Split(track.Audio, place - 0.7, place + 2, 0.4); // a slow lesson holds the record a little earlier
+            var rate = track.Audio.SampleRate;
+            float[] l = new float[part.Left.Length], r = new float[part.Right.Length];
+            for (var i = 0; i < l.Length; i++)
+                (l[i], r[i]) = ((float)(part.Left[i] + Back * (track.Audio.Left[part.First + i] - part.Left[i])), (float)(part.Right[i] + Back * (track.Audio.Right[part.First + i] - part.Right[i])));
+            int all = (int)(place * rate), at = all - part.First;
+            var gain = (float)Math.Clamp(Loud(track.Audio.Left, all - 2 * rate, all + 2 * rate, rate) / Loud(l, at, at + (int)(0.4 * rate), rate), 1, 4);
+            for (var i = 0; i < l.Length; i++) (l[i], r[i]) = (l[i] * gain, r[i] * gain);
+            return (new TrackAudio { SampleRate = rate, Left = l, Right = r }, (double)part.First / rate);
         }
 
         void Note(Move m, double semitones, int from, int to, int tail)
@@ -124,20 +141,35 @@ public static class HandPlay
             }
         }
 
-        // The hand starts and ends each stroke softly. The pitch follows its speed, and a record that hardly moves makes no sound.
-        void Stroke(TrackAudio audio, double place, double goal, int from, int end, int until)
+        // One move of the hand. No two are quite the same.
+        void Stroke(TrackAudio audio, double place, double goal, int from, int end, int until, int number)
         {
-            double seconds = (double)(end - from) / Rate;
+            var count = Math.Max(1, end - from);
+            var speed = new double[count]; // seconds of the record in one second
+            double way = goal - place, all = (double)count / Rate;
+            var luck = new Random(31 * number + (int)(10 * deck.Bpm)); // the same mix always sounds the same
+            // Measured on recordings of DJs: a hand that rocks a record moves it like a pendulum. The speed rises smoothly, falls again and
+            // never stays the same, and the pitch does that too. Only a word that should be understood gets an even push.
+            var even = Math.Abs(way) / all < 1.1;
+            double lean = 0.06 * (2 * luck.NextDouble() - 1), rise = Math.Min(0.045, 0.3 * all), fall = Math.Min(0.07, 0.4 * all);
+            for (var i = 0; i < count; i++)
+            {
+                double t = (double)i / Rate, x = t / all;
+                speed[i] = even ? (0.5 - 0.5 * Math.Cos(Math.PI * Math.Min(1, Math.Min(t / rise, (all - t) / fall)))) * (1.12 - 0.24 * x)
+                    : Math.Sin(Math.PI * Math.Clamp(x + lean * Math.Sin(Math.PI * x), 0, 1));
+            }
+            var scale = way / Math.Max(1e-9, speed.Sum() / Rate);
+            var p = place;
             for (var i = from; i < Math.Max(until, end) && i < length; i++)
             {
-                var x = (double)(i - from) / Math.Max(1, end - from);
                 float l = 0, r = 0;
-                if (x < 1)
+                if (i < end)
                 {
-                    var p = (place + (goal - place) * (0.5 - 0.5 * Math.Cos(Math.PI * x))) * audio.SampleRate;
-                    var speed = Math.Abs(goal - place) / seconds * Math.PI / 2 * Math.Sin(Math.PI * x);
-                    var quiet = (float)(Hand * Math.Min(1, speed * 5));
-                    (l, r) = (TrackAudio.At(audio.Left, p) * quiet, TrackAudio.At(audio.Right, p) * quiet);
+                    var v = speed[i - from] * scale;
+                    p += v / Rate;
+                    var fast = Math.Abs(v);
+                    var loud = (float)(Hand * Math.Min(1, 1.15 * fast / (fast + 0.15)));
+                    (l, r) = (Smooth(audio.Left, p * audio.SampleRate, fast * audio.SampleRate / Rate) * loud, Smooth(audio.Right, p * audio.SampleRate, fast * audio.SampleRate / Rate) * loud);
                 }
                 if (i - from < Join)
                 {
@@ -146,6 +178,26 @@ public static class HandPlay
                 }
                 (left[i], right[i]) = (l, r);
             }
+        }
+
+        // Reads between samples with a long, clean curve. Without it a slow record hisses and a fast one gets a metallic edge.
+        static float Smooth(float[] x, double at, double step)
+        {
+            const int reach = 12;
+            var wide = Math.Max(1, step); // a fast record needs its highest tones taken off
+            var side = (int)Math.Ceiling(reach * wide);
+            var middle = (int)Math.Floor(at);
+            double sum = 0, weight = 0;
+            for (var k = middle - side + 1; k <= middle + side; k++)
+            {
+                if (k < 0 || k >= x.Length) continue;
+                var d = (k - at) / wide;
+                if (Math.Abs(d) >= reach) continue;
+                var w = (Math.Abs(d) < 1e-9 ? 1 : Math.Sin(Math.PI * d) / (Math.PI * d)) * (0.5 + 0.5 * Math.Cos(Math.PI * d / reach));
+                sum += x[k] * w;
+                weight += w;
+            }
+            return weight > 0.5 * wide ? (float)(sum / weight) : 0;
         }
     }
 }

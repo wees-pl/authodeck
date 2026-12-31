@@ -26,6 +26,8 @@ Checked on 2026-12-29. Use both for every new move or lamp, and say which one a 
 | MIDI lamp | Bluetooth only. Dark over USB | Not described | Dark |
 | IN and OUT lamps | Not described | driver: flash every half second in a loop | As the driver |
 | Pad lamps | Not described | HOT CUE: lit when saved. BEAT LOOP: the running loop (driver) | As M |
+| Headphone CUE and MASTER CUE lamps | Not described. A press sends that sound to the headphones | Lit only while turned on (driver, `pfl`). MASTER CUE works inside the hardware | Dark, because no mix uses them |
+| Deck CUE lamp | Not described | Lit while stopped at the cue point, dark while playing, flashes when stopped elsewhere | Lit while a song waits, dark while it plays and after it has ended |
 | SHIFT lamp | None in the MIDI list | None | None |
 
 Open: neither manual describes a vinyl brake on PLAY/PAUSE. Pioneer's Release FX (SHIFT + Beat FX ON/OFF) may offer one, but its manual does not name the effects.

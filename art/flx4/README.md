@@ -41,3 +41,10 @@ The legends are rendered with Chrome and the Inter font. Set `CHROME` if Chrome 
 - Heights: measured on the official front and rear photos. Undersides and hidden shapes are guesses.
 - Brand names are plain text, and the jog wheel centre has no logo.
 - Pioneer DJ, rekordbox and serato are trademarks of their owners.
+
+## Guide mode of the desktop app
+
+`viewer/live.js` also plays lessons: the score has `lesson.steps`, `/events` has `speed` and `practise`, `/hands` sends what a person moves, and `POST /app/touch` takes moves made with the mouse. Checks, with the app running (`--silent --no-window`) and a set open: `node src/guide_check.mjs <folder for pictures> <number of the transition, from 0>` and `node src/practice_check.mjs` with the same arguments.
+
+CUE, PLAY and pad mode lamps, also in Practise: `node src/cue_check.mjs dist/live.html <a saved /score>`.
+`src/keys_check.mjs <folder> <transitions> view|hands|keys` checks the view, the change between deck and person, and plays whole lessons with the keys. `FRESH=1` takes the pages from the sources.

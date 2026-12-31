@@ -14,13 +14,14 @@ async function post(path, body) {
 }
 
 // ---- state from C#
-new EventSource('/app/events').onmessage = (e) => { state = JSON.parse(e.data); show(); watchPreview(); };
+new EventSource('/app/events').onmessage = (e) => { state = JSON.parse(e.data); heardAt = performance.now(); show(); watchPreview(); };
 
 // Redraws a part only when its data changed, so that nothing jumps while a person reads or clicks.
 function part(name, data, draw) { const s = JSON.stringify(data); if (shown[name] === s) return; shown[name] = s; draw(); }
 function show() {
   const { job, set, problem, wishes } = state, form = making || !set;
-  $('make').hidden = !form || (!set && !!job); $('set').hidden = form || !set; $('new').hidden = !set || making; $('back').hidden = !set;
+  const { lesson } = state; $('lesson').hidden = !lesson; if (lesson) part('lesson', lesson, drawLesson); else { delete shown.lesson; stepNow = null; } document.body.classList.toggle('guiding', !!lesson);
+  $('make').hidden = !!lesson || !form || (!set && !!job); $('set').hidden = !!lesson || form || !set; $('new').hidden = !!lesson || !set || making; $('back').hidden = !set;
   $('job').hidden = !job; if (job) { $('jobname').textContent = job.name; $('notes').replaceChildren(...job.notes.map((n) => el('li', { textContent: n, title: n }))); }
   $('problem').hidden = !problem; $('problem').firstElementChild.textContent = problem ?? '';
   part('form', [state.genres, wishes.genres, wishes.songs, wishes.energy, wishes.wordplay, wishes.liked], fillForm);
@@ -31,6 +32,7 @@ function show() {
   part('saved', state.saved, drawSaved); part('used', state.used, drawUsed); drawBreak();
   $('save').disabled = !!state.savedAs || !set; $('save').textContent = state.savedAs ? 'Saved' : 'Save set'; $('save').title = state.savedAs ?? '';
   if (set) part('set', [set, state.audition, open, !!job], drawSet);
+  part('found', [state.sample && { ...state.sample, at: 0 }, set?.songs.map((s) => s.id)], drawFound); noSample();
   for (const b of document.querySelectorAll('[data-job]')) b.disabled = !!job;
   $('best').disabled = $('moment2').disabled = !!job; $('make').querySelector('.main').disabled = !!job; $('last').querySelector('button').disabled = !!job;
 }
@@ -97,7 +99,7 @@ function drawBreak() {
   $('break').onclick = () => calm ? post('/app/calm', { on: !active }) : post(active ? '/app/end-break' : '/app/break');
   $('showset').hidden = !rest || !state.set; $('showset').textContent = peek ? 'Hide the set' : 'Show the set'; $('showset').setAttribute('aria-pressed', peek);
   $('addsong').hidden = $('showset').hidden || peek; if (was !== rest) { was = rest; $('where').value = rest ? 'next' : 'end'; } // the break is the time to change what comes next
-  $('waits').textContent = b.on ? (calm || b.waitsAt == null ? '' : `The set waits at ${mmss(b.waitsAt)}`) : b.wanted && !calm ? 'Getting the music ready' : ''; $('waits').title = b.wanted ? b.note ?? '' : '';
+  $('waits').textContent = b.on ? (calm || b.waitsAt == null ? '' : `The set waits at ${mmss(b.waitsAt)}`) : b.wanted ? (calm ? (/^Audius/.test(b.note ?? '') ? 'Audius is slow' : '') : 'Getting the music ready') : ''; $('waits').title = b.wanted ? b.note ?? '' : '';
 }
 $('addsong').onclick = () => { peek = true; making = false; show(); $('words').scrollIntoView({ block: 'center' }); $('words').focus(); };
 $('showset').onclick = () => { peek = !peek; drawBreak(); };
@@ -150,7 +152,7 @@ function joint(t, i, one, two) {
   const li = el('li', { className: 'joint' }, crossing(one.deck, two.deck), rest, el('span', { className: 'number', textContent: i + 1 }), head, heart); li.dataset.joint = i; // the same number as on the timeline of the deck
   if (!isOpen) return li;
   const more = el('div', { className: 'more' }), job = (props, at) => { const b = el('button', { className: 'quiet', ...props }); b.dataset.job = ''; b.dataset.at = at; return b; };
-  if (!a) more.append(el('p', { textContent: t.reason }), el('div', { className: 'row' }, el('button', { className: 'quiet', textContent: 'Go to it', onclick: () => goTo(Math.max(0, t.beat - 16)) }),
+  if (!a) more.append(el('p', { textContent: t.reason }), el('div', { className: 'row' }, learnButton(i), el('button', { className: 'quiet', textContent: 'Go to it', onclick: () => goTo(Math.max(0, t.beat - 16)) }),
     job({ textContent: 'Try other versions', onclick: () => post('/app/offer', { place: i }) }, `o${i}`), t.picked ? job({ textContent: 'Let AuthoDeck choose', onclick: () => post('/app/release', { place: i }) }, `r${i}`) : null));
   else more.append(...a.versions.map((v, n) => {
     const on = a.hearing === n, hear = el('button', { className: 'quiet', textContent: on ? 'Stop' : `Listen, ${Math.round(v.seconds)} s`, onclick: () => post(on ? '/app/hush' : '/app/hear', on ? {} : { version: n }) }); hear.dataset.at = `h${n}`;
@@ -172,16 +174,36 @@ function drag(row, i, move) {
 }
 
 // ---- more songs
-let typing, asked = 0;
-const found = (...items) => $('found').replaceChildren(...items), say = (text) => found(el('p', { textContent: text }));
-$('words').oninput = () => { clearTimeout(typing); const words = $('words').value.trim(); if (words.length < 2) { asked++; found(); return; } typing = setTimeout(() => search(words), 350); };
+let typing, asked = 0, results = [];
+const found = (...items) => $('found').replaceChildren(...items), say = (text) => { results = []; found(el('p', { textContent: text })); noSample(); };
+const clearFound = () => { results = []; found(); noSample(); };
+// A song in the headphones needs its Stop button in sight.
+const noSample = () => { const s = state?.sample; if (s && (!results.some((r) => r.id === s.id) || $('set').hidden || document.body.classList.contains('ambient'))) post('/app/listen-stop'); };
+$('words').oninput = () => { clearTimeout(typing); const words = $('words').value.trim(); if (words.length < 2) { asked++; clearFound(); return; } typing = setTimeout(() => search(words), 350); };
 async function search(words) {
-  const mine = ++asked; let list; try { const r = await fetch(`/app/search?words=${encodeURIComponent(words)}`); if (!r.ok) throw 0; list = await r.json(); } catch { if (mine === asked) say('Audius did not answer. Check the internet connection and try again.'); return; }
+  const mine = ++asked; let list; try { const r = await fetch(`/app/search?words=${encodeURIComponent(words)}`); if (!r.ok) throw 0; list = await r.json(); } catch { if (mine === asked) say('Audius does not answer right now. Try again in a few minutes.'); return; }
   if (mine !== asked) return; if (!list.length) { say('No songs with these words. Try only the artist or only the title.'); return; }
-  found(...list.slice(0, 12).map((s) => { const has = state.set?.songs.some((x) => x.id === s.id), b = el('button', { onclick: async () => { if (await post('/app/add', { id: s.id, next: $('where').value === 'next' })) { $('words').value = ''; found(); } } },
-    el('span', {}, el('b', { textContent: s.title }), el('small', { textContent: [s.artist, s.genre].filter(Boolean).join(', ') })), el('small', { textContent: has ? 'in the set' : `${s.bpm ? `${Math.round(s.bpm)} BPM, ` : ''}${mmss(s.seconds)}` }));
-    if (has) b.disabled = true; else { b.dataset.job = ''; b.disabled = !!state.job; } return el('li', {}, b); }));
+  results = list.slice(0, 12); drawFound(); noSample();
 }
+let heardAt = 0, seeking = false; // when the last word about the place in the song came
+const sampleNow = () => { const s = state.sample; return Math.min(s.seconds, s.at + (performance.now() - heardAt) / 1000); };
+function drawFound() {
+  if (!results.length) return; const focus = document.activeElement?.dataset?.at, sample = state.sample; seeking = false;
+  found(...results.map((s) => {
+    const has = state.set?.songs.some((x) => x.id === s.id), on = sample?.id === s.id, b = el('button', { title: has ? '' : 'Add this song to the set', onclick: async () => { if (await post('/app/add', { id: s.id, next: $('where').value === 'next' })) { $('words').value = ''; clearFound(); } } },
+      el('span', {}, el('b', { textContent: s.title }), el('small', { textContent: [s.artist, s.genre].filter(Boolean).join(', ') })), el('small', { textContent: has ? 'in the set' : `${s.bpm ? `${Math.round(s.bpm)} BPM\n` : ''}${mmss(s.seconds)}` }));
+    b.dataset.at = `f${s.id}`; if (has) b.disabled = true; else { b.dataset.job = ''; b.disabled = !!state.job; }
+    const hear = el('button', { className: 'quiet', textContent: on ? 'Stop' : 'Listen', title: on ? '' : 'Hear it in the headphones first', ariaLabel: `${on ? 'Stop' : 'Listen to'} ${s.title}`, onclick: () => on ? post('/app/listen-stop') : post('/app/listen', { id: s.id }) }); hear.dataset.at = `q${s.id}`;
+    const li = el('li', {}, b, hear); li.dataset.on = on; if (!on) return li;
+    if (sample.loading) { li.append(el('p', { textContent: 'Loading the song' })); return li; }
+    const place = el('input', { type: 'range', min: 0, max: Math.floor(sample.seconds), ariaLabel: 'Place in the song', oninput: () => { seeking = true; tick(); }, onchange: () => { seeking = false; post('/app/listen-from', { seconds: +place.value }); } }); place.id = 'place'; place.dataset.at = 'place'; place.value = sampleNow();
+    li.append(el('div', { className: 'place' }, place, el('small', { id: 'placetime' })));
+    if (sample.shared) li.append(el('p', { textContent: 'Speakers and headphones are the same output, so the other music waits until you stop.' })); return li;
+  }));
+  if (focus) $('found').querySelector(`[data-at="${CSS.escape(focus)}"]`)?.focus(); tick();
+}
+function tick() { const s = state?.sample, p = $('place'); if (!s || !p) return; if (!seeking) p.value = sampleNow(); $('placetime').textContent = `${mmss(+p.value)} of ${mmss(s.seconds)}`; }
+setInterval(tick, 250);
 
 // ---- outputs
 function fillOutputs() {
@@ -194,10 +216,66 @@ function fillOutputs() {
 }
 addEventListener('focus', () => post('/app/find-outputs')); // headphones may have been plugged in
 
+// ---- guide mode: one transition, step by step
+let stepNow = null;
+function learnButton(place) {
+  const b = el('button', { className: 'quiet strong', textContent: 'Show me how', title: 'Slows this transition down and explains every move', disabled: resting() });
+  b.onclick = async () => { b.disabled = true; b.textContent = 'Getting it ready'; await post('/app/learn', { place }); b.disabled = false; b.textContent = 'Show me how'; }; return b;
+}
+const cap = (s) => s && s[0].toUpperCase() + s.slice(1), words = () => live()?.words;
+// One line for each control of a step: which one, from where to where. A control that is used again and again gets one line for all of it.
+function hows(moves) {
+  const w = words(); if (!w) return []; const by = new Map(); for (const m of moves) by.set(m.control, [...(by.get(m.control) ?? []), m]);
+  return [...by].map(([c, all]) => {
+    const n = all.length, times = n > 1 ? `, ${n} times` : '';
+    if (state.lesson?.helps.includes(c)) return `${w.name(c)}: the deck does this for you${times}`;
+    if (c.endsWith('.jog')) return `${w.name(c)}: ${all[0].beats == null ? 'throw it back' : n > 1 ? `push and pull${times}` : all[0].beats > 0 ? 'push it forward' : 'pull it back'}`;
+    if (/\.(pad\d|mode_\w+|loop_\w+|shift|play|cue|sync)$|^fx\.(on|select)$/.test(c)) return `${w.name(c)}: press${times}`;
+    return n > 2 ? `${w.name(c)}: ${w.place(c, all[0].from)} to ${w.place(c, all[0].to)} and back${times}` : all.filter((m) => Math.abs(m.to - m.from) > .01).map(w.handling).join('. ');
+  }).filter(Boolean);
+}
+const verdict = (s) => s >= .85 ? 'Right on' : s >= .5 ? 'Close' : 'Not yet';
+const beats = (n) => { const x = Math.abs(n); return x < .95 ? `${x.toFixed(1)} beats` : x < 1.05 ? '1 beat' : `${+x.toFixed(1)} beats`; };
+// What to do better, the worst first.
+function advice(r) {
+  const w = words(); if (!w) return []; const seen = new Set();
+  return [...r.parts].sort((a, b) => a.score - b.score).filter((p) => p.score < .85 && !seen.has(p.control) && seen.add(p.control)).slice(0, 2).map((p) => {
+    const say = []; if (p.missed) say.push('did not move here'); else { if (p.late != null && Math.abs(p.late) > .25) say.push(`${beats(p.late)} ${p.late > 0 ? 'late' : 'early'}`); if (p.reached != null && Math.abs(p.reached - p.target) > .06) say.push(`ended at ${w.place(p.control, p.reached)}, not at ${w.place(p.control, p.target)}`); }
+    return `${w.name(p.control)}: ${say.join(', ') || (p.reached != null ? 'was there too early' : 'not quite this movement')}`;
+  });
+}
+function drawLesson() {
+  const l = state.lesson, focus = document.activeElement?.dataset?.at; if (!words()) { setTimeout(() => { delete shown.lesson; show(); }, 200); }
+  $('ltitle').textContent = l.name; $('lsongs').textContent = `${l.songs[0]} into ${l.songs[1]}`; $('lsays').textContent = l.says; $('lsays').hidden = !l.says;
+  $('speeds').replaceChildren(...l.speeds.map((s) => { const b = el('button', { textContent: `${s * 100}%`, ariaPressed: s === l.speed, title: s === 1 ? 'The real speed' : 'Slower, with the same pitch', onclick: () => post('/app/lesson-speed', { speed: s }) }); b.dataset.at = `s${s}`; return b; }));
+  $('stops').checked = l.stops; $('stopshint').textContent = 'Go on with Play, the space bar or the move itself.'; $('handback').hidden = !l.practise;
+  $('who').textContent = l.practise ? `You make the moves${l.controller ? `, also on the ${l.controller}` : ''}. White marks show where each control should be. The sound stays the finished mix.` : `The deck makes the moves. To make them yourself, hold the keys on the cards, drag a knob with the mouse${l.controller ? ` or use the ${l.controller}` : ', or connect a DDJ-FLX4 over USB'}.`;
+  const done = l.steps.filter((s) => s.result).length; $('total').textContent = l.total == null ? '' : `${Math.round(l.total * 100)}% ${done === l.steps.length ? 'for the whole transition' : `after ${done} of ${l.steps.length} steps`}`;
+  const list = l.controller ? l.off : l.before; $('setup').hidden = !list.length;
+  $('setup').querySelector('h2').textContent = l.controller ? 'Set these first on your controller' : 'Already set when it begins'; $('setup').querySelector('ul').replaceChildren(...list.map((s) => el('li', { textContent: `${words()?.name(s.control) ?? s.control}: ${words()?.place(s.control, s.value) ?? ''}` })));
+  $('steps').replaceChildren(...l.steps.map((s, i) => {
+    const r = l.practise ? s.result : null, b = el('button', { title: 'Play from here', onclick: () => post('/app/lesson-step', { step: i }) }, el('span', { className: 'says', textContent: s.says.join(' ').replace(/\.{3} \.{3}/g, '... ') || 'Go on.' })); b.dataset.at = `p${i}`;
+    if (r?.parts.length) b.append(el('strong', { textContent: verdict(r.score) }));
+    const li = el('li', {}, el('span', { className: 'number', textContent: i + 1 }), b);
+    li.append(el('div', { className: 'how' }, ...hows(s.moves).map((t) => el('p', { textContent: t })), s.why ? el('p', { className: 'why', textContent: s.why }) : null));
+    if (r) { const a = advice(r); if (a.length) li.append(el('div', { className: 'advice' }, ...a.map((t) => el('p', { textContent: t })))); }
+    if (l.waiting === i) li.append(el('p', { className: 'waits', textContent: 'Make this move, or press Play to let it go on.' })); return li;
+  }));
+  if (focus) document.querySelector(`[data-at="${CSS.escape(focus)}"]`)?.focus(); stepNow = null; markStep();
+}
+function markStep() {
+  const l = state?.lesson, b = live()?.beat; if (!l || b == null) return; const i = l.waiting ?? l.steps.findLastIndex((s) => s.beat <= b + .05); if (i === stepNow) return; stepNow = i;
+  [...$('steps').children].forEach((li, n) => li.setAttribute('aria-current', n === i)); const li = $('steps').children[i]; if (li && !$('side').matches(':hover')) li.scrollIntoView({ block: 'nearest' });
+}
+setInterval(markStep, 100);
+$('leave').onclick = () => { post('/app/end-lesson'); }; // the deck page puts its earlier view back
+$('handback').onclick = () => post('/app/practise', { on: false });
+$('stops').onchange = () => post('/app/lesson-stops', { on: $('stops').checked });
+
 // ---- where the mix is, read from the deck next door
 let now = null; const live = () => { try { return $('deck').contentWindow.live; } catch { return null; } };
 function follow() {
-  const beat = state && resting() ? state.pause.waitsAtBeat : live()?.beat; if (beat == null || !state?.set) return;
+  if (state?.lesson) return; const beat = state && resting() ? state.pause.waitsAtBeat : live()?.beat; if (beat == null || !state?.set) return;
   const { songs, transitions } = state.set, t = transitions.findIndex((x, i) => beat >= x.beat && beat < Math.max(x.swap, x.beat + 8)), s = songs.findLastIndex((x) => beat >= x.beat), 
     deck = resting() ? -1 : (live()?.score?.jumps ?? []).findIndex((x) => x.getAttribute('aria-current') === 'true'), key = `${s}/${t}/${deck}`;
   if (key === now) return; now = key;
@@ -206,4 +284,6 @@ function follow() {
 }
 setInterval(follow, 250);
 const ready = setInterval(() => { if (live()) { clearInterval(ready); live().room.frame('deck', true); } }, 100); // start with the whole deck in view
+// In Practise the keys play the deck, wherever the last click was.
+addEventListener('keydown', (e) => { if (!e.target.closest('input:not([type=checkbox]), select') && live()?.key(e, true)) e.preventDefault(); }); addEventListener('keyup', (e) => live()?.key(e, false)); addEventListener('blur', () => { if (document.activeElement !== $('deck')) live()?.letAll(); });
 addEventListener('keydown', (e) => { if (e.key !== ' ' || e.target.closest('button, input, select')) return; e.preventDefault(); post(live()?.playing ? '/pause' : '/play'); });

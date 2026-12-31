@@ -23,7 +23,7 @@ const WAYS = [
   ['voice-over-beat', 'Voice over new beat', 'The old music stops, but its voice sings on over the new beat.'],
   ['new-voice-first', 'New voice first', 'The new voice sings over the old beat. Then its own music drops.'],
   ['bass-break-ride', 'Bass break', 'The bass leaves, the tempo slides, one beat of silence. Then the drop.'],
-  ['scratch-in', 'Scratch in', 'The first sound of the new song is scratched over the old beat.'],
+  ['scratch-in', 'Scratch in', 'A clear word or hit of the new song is scratched over the old beat.'],
   ['cue-drums', 'Pad drums', 'The first hit of the drop is drummed on the pads, faster and faster.'],
   ['fader-chops', 'Crossfader chops', 'Both songs run in step, and the crossfader cuts between them.'],
 ];

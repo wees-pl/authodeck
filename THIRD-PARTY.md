@@ -16,7 +16,7 @@ The names Pioneer DJ, DDJ-FLX4, rekordbox, Serato and Audius, and the look of th
 
 Spleeter's README names only its code as MIT. Its authors' [paper](https://joss.theoj.org/papers/10.21105/joss.02154) says the same licence covers the pre-trained models.
 
-NuGet downloads ONNX Runtime, NLayer and SoundFlow when the program is built. All three are under the MIT licence. The desktop app also gets Photino.NET, under [Apache 2.0](licences/Apache-2.0.txt).
+NuGet downloads ONNX Runtime, NLayer and SoundFlow when the program is built. All three are under the MIT licence. The desktop app also gets Photino.NET, under [Apache 2.0](licences/Apache-2.0.txt), and DryWetMIDI by Melanchall, under the MIT licence. The MIDI numbers of the DDJ-FLX4 were looked up in the open [Mixxx](https://github.com/mixxxdj/mixxx) driver. No code of Mixxx is included.
 
 The first time a mix needs a voice alone, the program downloads Mel-Band RoFormer with the weights of [Kimberley Jensen](https://huggingface.co/KimberleyJSN/melbandroformer), [converted by audiojs](https://huggingface.co/audiojs/mel-roformer). Both pages say MIT. It is not part of this repository.
 

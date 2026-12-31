@@ -200,12 +200,13 @@ function strip(song, from) {
   }
   return x;
 }
-// One stroke. The hand starts and ends softly, the pitch follows its speed, and a record that hardly moves makes no sound.
+// One stroke, as in HandPlay.cs: a hand rocks a record like a pendulum, so the pitch rises and dives. Only the first push of a word or hit is even.
 function stroke(ctx, tape, from, way, seconds) {
-  const n = Math.ceil(seconds * SR), b = ctx.createBuffer(1, n, SR), y = b.getChannelData(0);
+  const n = Math.ceil(seconds * SR), b = ctx.createBuffer(1, n, SR), y = b.getChannelData(0), even = Math.abs(way) / seconds < 1.1, v = new Float32Array(n); let sum = 0, p = from * SR;
+  for (let i = 0; i < n; i++) sum += v[i] = even ? (.5 - .5 * Math.cos(Math.PI * Math.min(1, i / SR / Math.min(.045, .3 * seconds), (n - i) / SR / Math.min(.07, .4 * seconds)))) * (1.12 - .24 * i / n) : Math.sin(Math.PI * i / n);
   for (let i = 0; i < n; i++) {
-    const p = Math.max(0, (from + way * (.5 - .5 * Math.cos(Math.PI * i / n))) * SR), k = Math.floor(p), speed = Math.abs(way) / seconds * Math.PI / 2 * Math.sin(Math.PI * i / n);
-    y[i] = ((tape[k] ?? 0) * (1 - p + k) + (tape[k + 1] ?? 0) * (p - k)) * 1.4 * Math.min(1, speed * 5);
+    p += v[i] * way * SR / sum; const q = Math.max(0, p), k = Math.floor(q), speed = v[i] * Math.abs(way) * SR / sum;
+    y[i] = ((tape[k] ?? 0) * (1 - q + k) + (tape[k + 1] ?? 0) * (q - k)) * 1.4 * Math.min(1, 1.15 * speed / (speed + .15));
   }
   return b;
 }

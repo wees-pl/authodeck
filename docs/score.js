@@ -2,7 +2,9 @@
 const byBeat = (a, b) => a.beat - b.beat;
 export class Score {
   constructor(s) {
-    Object.assign(this, s); this.start = s.start || {}; this.moves = s.moves || []; this.lamps = [...(s.lamps || [])].sort(byBeat);
+    Object.assign(this, s); this.start = s.start || {}; 
+    // A jog move without a number of beats is a spinback: the hand throws the record back.
+    this.moves = (s.moves || []).map((m) => m.control.endsWith('.jog') && m.beats == null ? { ...m, to: m.from - Math.abs(m.to - m.from) } : m); this.lamps = [...(s.lamps || [])].sort(byBeat);
     this.tempo = s.tempo?.length ? [...s.tempo].sort(byBeat) : [{ beat: 0, bpm: s.bpm }];
     // A set lists its tracks and transitions. A single mix gets the same shape from deck1 and deck2.
     this.tracks = s.tracks?.length ? s.tracks : [1, 2].filter((n) => s['deck' + n]).map((n) => ({ fromBeat: 0, toBeat: s.beats, ...s['deck' + n], deck: n }));
@@ -16,6 +18,12 @@ export class Score {
     let v = this.start[id] ?? (/eq_|cfx|trim|tempo/.test(id) ? .5 : 0);     // left out: neutral
     for (const m of this.moves) { if (m.control !== id || beat < m.beat) continue; v = beat >= m.beat + m.length ? m.to : m.from + (m.to - m.from) * (beat - m.beat) / m.length; }
     return v;
+  }
+  // The scratch at a beat: strokes of one jog wheel with less than two beats between them, and how far the wheel goes in them.
+  scratchAt(id, beat) {
+    this.scratches ??= new Map();
+    if (!this.scratches.has(id)) { const all = []; for (const m of this.moves.filter((x) => x.control === id).sort(byBeat)) { const g = all.at(-1), end = m.beat + m.length, lo = Math.min(m.from, m.to), hi = Math.max(m.from, m.to); if (g && m.beat - g.end < 2) { g.moves.push(m); g.end = Math.max(g.end, end); g.lo = Math.min(g.lo, lo); g.hi = Math.max(g.hi, hi); } else all.push({ beat: m.beat, end, lo, hi, home: m.from, moves: [m], spinback: m.beats == null }); } this.scratches.set(id, all); }
+    const all = this.scratches.get(id); return all.find((g) => beat < g.end + 1) ?? all.at(-1);
   }
   pressed(id, beat) { return this.moves.some((m) => m.control === id && m.to > 0 && beat >= m.beat && beat < m.beat + Math.max(m.length, .25)); }
   presses(id, beat) { return this.moves.filter((m) => m.control === id && m.to > 0 && beat >= m.beat).length; }

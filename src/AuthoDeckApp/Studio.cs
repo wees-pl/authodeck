@@ -31,7 +31,7 @@ public sealed partial class Studio : IDisposable
     private const double SureKey = 0.4; // below this the window marks the key as a guess
 
     /// <summary>A finished mix. Every new one has its own Id, so that the deck knows when to read the moves again.</summary>
-    private sealed record Mix(string Id, SetBuilder.Set Set, MixScore Score, float[] Stereo, byte[] Lamps);
+    private sealed record Mix(string Id, SetBuilder.Set Set, MixScore Score, float[] Stereo, byte[] Lamps, double Gain);
 
     /// <summary>Versions of one transition, ready to be heard.</summary>
     private sealed record Audition(int Place, List<(Plan Plan, double Cost)> Versions, List<float[]> Sounds, double[] Heard);
@@ -72,7 +72,8 @@ public sealed partial class Studio : IDisposable
     public Studio(bool silent)
     {
         _silent = silent;
-        _audius = new AudiusClient(countPlays: !silent);
+        _audius = new AudiusClient(countPlays: !silent) { Say = line => { if (_job is not null) Note(line); } };
+        _breakAudius.Say = line => { lock (_gate) { if (!_preparing) return; _breakNote = line; } Changed?.Invoke(); };
         Directory.CreateDirectory(Folder);
         VoiceSplitter.Say = Note; // the first use of a voice alone downloads a large model
         Preflight.Recall(Path.Combine(AppContext.BaseDirectory, "earlier-choices.jsonl"));
@@ -106,6 +107,8 @@ public sealed partial class Studio : IDisposable
                 likes = _likes.Count,
                 used = Used(),
                 pause = DescribeBreak(),
+                lesson = DescribeLesson(),
+                sample = DescribeSample(),
                 set = _mix is null ? null : Describe(_mix),
                 audition = _audition is null ? null : new
                 {
@@ -162,11 +165,12 @@ public sealed partial class Studio : IDisposable
             return OnDeck() is not var (id, score, _, transport) ? null : (id, Math.Clamp(score.BeatAt(transport.Seconds), 0, score.Beats), transport.Playing);
     }
 
-    public string? Moves() { lock (_gate) return OnDeck() is var (_, score, _, _) ? StemPlay.ForDeck(score).ToJson() : null; }
+    public string? Moves() { lock (_gate) return _learning is { } l ? l.Lesson.ToJson() : OnDeck() is var (_, score, _, _) ? StemPlay.ForDeck(score).ToJson() : null; }
     public byte[]? Lamps() { lock (_gate) return OnDeck()?.Lamps; }
 
-    /// <summary>What the deck shows: the background music while that mode is on, otherwise the set. The warmup music only while there is no set.</summary>
+    /// <summary>What the deck shows: a lesson while one is open, the background music while that mode is on, otherwise the set. The warmup music only while there is no set.</summary>
     private (string Id, MixScore Score, byte[] Lamps, ITransport Transport)? OnDeck() =>
+        _learning is { } l ? (l.Id, l.Lesson.Score, l.Lamps, l.Transport) :
         _break is { } b && !(b.Calm && _mix is not null) ? (b.Now.Id, b.Now.Score, b.Now.Lamps, b.Transport)
         : _mix is not null && _transport is not null ? (_mix.Id, _mix.Score, _mix.Lamps, _transport) : null;
 
@@ -183,16 +187,24 @@ public sealed partial class Studio : IDisposable
 
     public void Play()
     {
+        bool ended, first = false;
+        lock (_gate) ended = EndSharedSample();
         if (Current() is not null) EndCalm(quick: true); // the person has chosen what to hear
         lock (_gate)
         {
-            _played |= _mix is not null;
-            OnDeck()?.Transport.Play();
+            if (_learning is { } l) PlayLesson(l);
+            else
+            {
+                first = !_played && _mix is not null;
+                _played |= first;
+                OnDeck()?.Transport.Play();
+            }
         }
+        if (ended || first) Changed?.Invoke(); // the warmup is over, so its button changes
     }
 
     public void Pause() { lock (_gate) { OnDeck()?.Transport.Pause(); if (_break is null or { Calm: false } || _mix is null) _tail?.Pause(); } }
-    public void Seek(double beat) { lock (_gate) if (OnDeck() is var (_, score, _, transport)) transport.Seek(score.SecondsAt(Math.Clamp(beat, 0, score.Beats))); }
+    public void Seek(double beat) { lock (_gate) if (_learning is { } l) SeekLesson(l, Math.Clamp(beat, 0, l.Lesson.Score.Beats)); else if (OnDeck() is var (_, score, _, transport)) transport.Seek(score.SecondsAt(Math.Clamp(beat, 0, score.Beats))); }
 
     // ---- jobs
 
@@ -322,7 +334,7 @@ public sealed partial class Studio : IDisposable
         if (Current() is not { } mix || mix.Set.Sides.Any(s => s.Track.Id == id)) return false;
         return Start("Adding a song", async maker =>
         {
-            var side = await maker.LoadForSet(await _audius.GetTrack(id))
+            var side = await maker.LoadForSet(await _audius.GetTrack(id, maker.Stop))
                 ?? throw new InvalidOperationException("This song has no steady beat, so it cannot be mixed well. The set stays as it was.");
             Name("Listening for drops and choruses");
             var set = mix.Set with { Sides = await maker.WithSections([.. mix.Set.Sides]) };
@@ -458,7 +470,7 @@ public sealed partial class Studio : IDisposable
                 string? problem = null;
                 try { await job(new SetMaker(_audius, _models.Value, Note) { Stop = stop.Token }); }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-                catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { problem = "A download did not work. Check the internet connection and try again."; Log(e); }
+                catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { problem = Trouble(e); Log(e); }
                 catch (Exception e) { problem = e.GetBaseException() is InvalidOperationException known ? known.Message : $"Something went wrong, and the set stays as it was. {ErrorFile} has the details."; Log(e); }
                 lock (_gate) (_job, _problem, _stop) = (null, problem, null);
                 stop.Dispose();
@@ -480,7 +492,7 @@ public sealed partial class Studio : IDisposable
         }
         Changed?.Invoke();
     }
-    private void Note(string line) { lock (_gate) _notes.Add(line.Trim()); Changed?.Invoke(); }
+    private void Note(string line) { lock (_gate) if (_notes.LastOrDefault() != line.Trim()) _notes.Add(line.Trim()); Changed?.Invoke(); }
 
     private Task Finish(SetMaker maker, IReadOnlyList<Side> sides, string energy, Dictionary<string, string> picks, string? open = null)
     {
@@ -519,11 +531,12 @@ public sealed partial class Studio : IDisposable
         lock (_gate)
         {
             if (_closed) return;
+            EndSharedSample();
             // During the background music the set waits somewhere, and it has to wait at the same place of the new mix.
             var (start, playing) = _mix is not null && _transport is not null ? (SamePlace(_mix.Score, score, _mix.Score.BeatAt(_break is { Calm: false } b ? b.ReturnTo : _transport.Seconds)), _break is null && _transport.Playing) : (0, false);
             StopHearing();
             _audition = null;
-            _mix = new Mix(Guid.NewGuid().ToString("N"), set, score, sound.Stereo, sound.Lamps);
+            _mix = new Mix(Guid.NewGuid().ToString("N"), set, score, sound.Stereo, sound.Lamps, sound.Gain);
             _picks = picks;
             Open(score.SecondsAt(start), playing);
             if (_break is not null) _break = _break with { ReturnTo = score.SecondsAt(start) };
@@ -556,6 +569,7 @@ public sealed partial class Studio : IDisposable
         lock (_gate)
         {
             StopHearing();
+            EndSample();
             _booth?.Dispose();
             _booth = null;
             var moved = speakers != _wishes.Speakers;
@@ -563,6 +577,12 @@ public sealed partial class Studio : IDisposable
             WriteFile(WishesFile, _wishes);
             if (moved && _transport is not null) Open(_transport.Seconds, _transport.Playing);
             if (moved && _break is not null) MoveBreak();
+            if (moved && _learning is { } l)
+            {
+                var (beat, playing) = (l.Beat, l.Transport.Playing);
+                OpenLesson(l, l.Sounds[l.Speed], l.Speed, beat);
+                if (playing) l.Transport.Play();
+            }
         }
         Changed?.Invoke();
         return true;
@@ -571,16 +591,18 @@ public sealed partial class Studio : IDisposable
     public void FindOutputs()
     {
         List<string> found = [];
+        string? usual = null;
         if (!_silent)
             try
             {
                 using var engine = new MiniAudioEngine();
                 engine.UpdateAudioDevicesInfo();
                 found = [.. engine.PlaybackDevices.Select(d => d.Name)];
+                usual = engine.PlaybackDevices.Where(d => d.IsDefault).Select(d => d.Name).FirstOrDefault();
             }
             catch (Exception e) { Log(e); } // the window then only offers the usual output
         bool changed;
-        lock (_gate) (changed, _outputs) = (!found.SequenceEqual(_outputs), found);
+        lock (_gate) (changed, _outputs, _usualOutput) = (!found.SequenceEqual(_outputs), found, usual);
         if (changed) Changed?.Invoke();
     }
 
@@ -601,8 +623,9 @@ public sealed partial class Studio : IDisposable
         {
             _wishes = Checked(_wishes with { Volume = all ?? _wishes.Volume, CalmVolume = calm ?? _wishes.CalmVolume });
             WriteFile(WishesFile, _wishes);
-            if (_transport is not null) _transport.Slider = _wishes.Volume;
+            foreach (var loud in new[] { _transport, _learning?.Player }.OfType<Fader>()) loud.Slider = _wishes.Volume;
             foreach (var quiet in new[] { _break?.Transport, _tail }.OfType<Fader>()) quiet.Slider = CalmSlider;
+            if (_sample?.Player is { } sample && SameOutput()) sample.Slider = _wishes.Volume;
         }
         Changed?.Invoke();
     }
@@ -630,17 +653,18 @@ public sealed partial class Studio : IDisposable
         lock (_gate)
         {
             StopHearing();
+            EndSample();
             if (_audition is null || version < 0 || version >= _audition.Sounds.Count) return;
             if (!_silent)
                 try
                 {
                     // Two mixes in one output would only be noise.
-                    if (Output(_wishes.Headphones) == Output(_wishes.Speakers)) {
+                    if (SameOutput()) {
                         OnDeck()?.Transport.Pause();
                         if (_break is { Calm: true, Transport.Playing: true } calm) { calm.Transport.Pause(); _calmHushed = true; }
                     }
                     _booth ??= new Preflight.Booth(Output(_wishes.Headphones));
-                    var level = (float)(Output(_wishes.Headphones) == Output(_wishes.Speakers) ? Fader.Gain(_wishes.Volume) : 1); // headphones have their own volume
+                    var level = (float)(SameOutput() ? Fader.Gain(_wishes.Volume) : 1); // headphones have their own volume
                     _booth.Play([.. _audition.Sounds[version].Select(x => x * level)]);
                 }
                 catch (Exception e)
@@ -687,6 +711,9 @@ public sealed partial class Studio : IDisposable
         Energy = PartyEnergy.Modes.Contains(w.Energy) ? w.Energy : "party"
     };
 
+    /// <summary>What a person should know about a download that did not work.</summary>
+    private static string Trouble(Exception e) => e is AudiusException known ? known.Message : "A download did not work. Check the internet connection and try again.";
+
     private static readonly object LogGate = new();
 
     /// <summary>An app that was opened from the Finder has no terminal, so its errors go to a file too.</summary>
@@ -719,7 +746,7 @@ public sealed partial class Studio : IDisposable
     public void Dispose()
     {
         Task work;
-        lock (_gate) { _closed = true; _stop?.Cancel(); _quit.Cancel(); work = Task.WhenAll(_work, _breakWork); StopHearing(); _booth?.Dispose(); _transport?.Dispose(); _transport = null; _break?.Transport.Dispose(); _break = null; _tail?.Dispose(); _tail = null; }
+        lock (_gate) { _closed = true; _stop?.Cancel(); _quit.Cancel(); work = Task.WhenAll(_work, _breakWork); StopHearing(); EndSample(); CloseLesson(); _booth?.Dispose(); _transport?.Dispose(); _transport = null; _break?.Transport.Dispose(); _break = null; _tail?.Dispose(); _tail = null; }
         // Let a running model finish its step, but do not keep the closed window waiting for long.
         if (!work.Wait(TimeSpan.FromSeconds(3))) return;
         if (_models.IsValueCreated) _models.Value.Dispose();

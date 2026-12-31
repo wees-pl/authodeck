@@ -34,6 +34,7 @@ public sealed partial class Studio
     private bool _breakWanted, _calmWanted, _preparing; // the warmup music starts by itself, the break by its button
     private bool _calmTried;                            // the songs of the last time were already used
     private bool _played;                               // the set on the table was started, so the warmup is over
+    private int _failures;                              // how often in a row the music could not be loaded
     private string? _breakNote;
     private Task _breakWork = Task.CompletedTask;
     private Fader? _tail; // the end of the chapter before
@@ -56,6 +57,7 @@ public sealed partial class Studio
         lock (_gate)
         {
             if (_break is not null || _closed) return;
+            CloseLesson(); // a break is for everything
             (_breakWanted, _calmWanted) = (true, false);
             if (_kept is not null || _next is not null) Enter();
         }
@@ -68,7 +70,7 @@ public sealed partial class Studio
     {
         lock (_gate)
         {
-            if (!_wishes.Calm || _breakWanted || _break is not null || _closed || _transport?.Playing == true) return;
+            if (!_wishes.Calm || _breakWanted || _break is not null || _closed || _transport?.Playing == true || _learning is not null) return;
             (_breakWanted, _calmWanted) = (true, true);
             if (_kept is not null || _next is not null) Enter();
         }
@@ -131,12 +133,14 @@ public sealed partial class Studio
             _breakWork = Task.Run(async () =>
             {
                 string? problem = null;
+                var later = TimeSpan.Zero;
                 try
                 {
                     var chapter = await LastChapter() ?? await NewChapter();
                     lock (_gate)
                     {
                         if (_closed) return;
+                        _failures = 0;
                         _next = chapter;
                         if (_breakWanted && _break is null) Enter();
                     }
@@ -145,7 +149,8 @@ public sealed partial class Studio
                 catch (Exception e)
                 {
                     Log(e);
-                    problem = e is HttpRequestException or TaskCanceledException ? "The background music could not be loaded. Check the internet connection and try again." : "The background music could not be mixed. Press Background to try other songs.";
+                    if (e is HttpRequestException) later = TimeSpan.FromSeconds(Math.Min(300, 30 << Math.Min(_failures++, 4)));
+                    problem = e is HttpRequestException or TaskCanceledException ? Trouble(e) : "The background music could not be mixed. Press Background to try other songs.";
                 }
                 finally
                 {
@@ -153,12 +158,22 @@ public sealed partial class Studio
                     {
                         (_preparing, _breakNote) = (false, null);
                         // Nobody waits for music that is only prepared ahead, so its failure is not worth a message.
-                        if (problem is not null && _breakWanted && _break is null) (_problem, _breakWanted, _calmWanted) = (_calmWanted ? _problem : problem, false, false);
+                        // The warmup tries again by itself, because nobody has to do anything for it.
+                        if (later > TimeSpan.Zero && _calmWanted && _break is null) (_breakNote, _) = ("Audius does not answer right now. The warmup tries again by itself.", TryLater(later));
+                        else if (problem is not null && _breakWanted && _break is null) (_problem, _breakWanted, _calmWanted) = (_calmWanted ? _problem : problem, false, false);
                     }
                     Changed?.Invoke();
                 }
             });
         }
+    }
+
+    private async Task TryLater(TimeSpan wait)
+    {
+        try { await Task.Delay(wait, _quit.Token); }
+        catch (OperationCanceledException) { return; }
+        lock (_gate) if (!_calmWanted || _break is not null) return;
+        PrepareBreak();
     }
 
     /// <summary>Long blends, and an echo where the tempos are too far apart. No loops, scratches or drops, and nothing that needs a voice alone.</summary>
@@ -194,6 +209,7 @@ public sealed partial class Studio
             var sides = await new SetMaker(_breakAudius, _models.Value) { Stop = _quit.Token }.LoadAll(last.Ids);
             return sides.Count == last.Ids.Length ? MixChapter(new SetBuilder.Set(sides, plans, 0)) : null;
         }
+        catch (HttpRequestException) { _calmTried = false; throw; } // new songs would not come either, so the known ones get another chance
         catch (Exception e) when (!_quit.IsCancellationRequested) { Log(e); return null; } // then new songs are found
     }
 
@@ -219,6 +235,7 @@ public sealed partial class Studio
     /// <summary>The set fades out and the prepared chapter fades in.</summary>
     private void Enter()
     {
+        EndSharedSample();
         // The page of the deck reads the moves again only for a new id.
         var (chapter, from) = _kept is var (kept, seconds) ? (kept with { Id = Guid.NewGuid().ToString("N") }, seconds) : (_next!, 0);
         if (_kept is null) _next = null;

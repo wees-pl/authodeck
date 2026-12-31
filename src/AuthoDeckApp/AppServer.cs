@@ -83,6 +83,7 @@ public sealed class AppServer : IDisposable
                 case "/score" when _studio.Moves() is { } moves: await Send(response, "application/json", Encoding.UTF8.GetBytes(moves)); break;
                 case "/lamps" when _studio.Lamps() is { } lamps: await Send(response, "application/octet-stream", lamps); break;
                 case "/events": await DeckEvents(response); break;
+                case "/hands": await HandEvents(response); break;
                 case "/app/events": await AppEvents(response); break;
                 case "/app/search" when request.QueryString["words"] is { Length: > 1 } words:
                     try { await Send(response, "application/json", JsonSerializer.SerializeToUtf8Bytes(await _studio.Search(words), Web)); }
@@ -123,6 +124,13 @@ public sealed class AppServer : IDisposable
         bool? done = path switch
         {
             "/app/make" => _studio.Make(List("genres"), Number("songs"), Text("energy"), root.GetProperty("wordplay").GetBoolean(), root.GetProperty("liked").GetBoolean()),
+            "/app/learn" => _studio.Learn(Number("place")),
+            "/app/end-lesson" => Do(_studio.EndLesson),
+            "/app/lesson-speed" => _studio.SetLessonSpeed(root.GetProperty("speed").GetDouble()),
+            "/app/lesson-stops" => Do(() => _studio.SetStepByStep(root.GetProperty("on").GetBoolean())),
+            "/app/lesson-step" => _studio.GoToStep(Number("step")),
+            "/app/practise" => _studio.Practise(root.GetProperty("on").GetBoolean()),
+            "/app/touch" => Do(() => { foreach (var m in root.GetProperty("moves").EnumerateArray()) _studio.Touch(m.GetProperty("control").GetString() ?? "", m.GetProperty("value").GetDouble()); }),
             "/app/like" => _studio.SetLike(Number("place"), root.GetProperty("on").GetBoolean()),
             "/app/open-last" => _studio.OpenLast(),
             "/app/open-saved" => _studio.OpenSaved(Text("id")),
@@ -138,6 +146,9 @@ public sealed class AppServer : IDisposable
             "/app/energy" => _studio.SetEnergy(Text("energy")),
             "/app/offer" => _studio.Offer(Number("place")),
             "/app/hear" => Do(() => _studio.Hear(Number("version"))),
+            "/app/listen" => Do(() => _studio.StartSample(Text("id"))),
+            "/app/listen-from" => Do(() => _studio.SeekSample(root.GetProperty("seconds").GetDouble())),
+            "/app/listen-stop" => Do(_studio.StopSample),
             "/app/hush" => Do(_studio.Hush),
             "/app/take" => _studio.Take(Number("version")),
             "/app/release" => _studio.Release(Number("place")),
@@ -171,11 +182,47 @@ public sealed class AppServer : IDisposable
         while (!_stop.IsCancellationRequested)
         {
             var now = _studio.Now();
+            var (speed, practise) = _studio.Pace();
             var line = now is not { } n ? ": no mix yet\n\n"
-                : string.Create(CultureInfo.InvariantCulture, $"data: {{\"id\":\"{n.Id}\",\"beat\":{n.Beat:0.####},\"playing\":{(n.Playing ? "true" : "false")}}}\n\n");
+                : string.Create(CultureInfo.InvariantCulture, $"data: {{\"id\":\"{n.Id}\",\"beat\":{n.Beat:0.####},\"playing\":{(n.Playing ? "true" : "false")},\"speed\":{speed},\"practise\":{(practise ? "true" : "false")}}}\n\n");
             await response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(line), _stop.Token);
             await response.OutputStream.FlushAsync(_stop.Token);
             await Task.Delay(now?.Playing == true ? 50 : 200, _stop.Token);
+        }
+    }
+
+    /// <summary>What the hands of a person do in Practise, as soon as they do it. The first line has everything that is known.</summary>
+    private async Task HandEvents(HttpListenerResponse response)
+    {
+        response.ContentType = "text/event-stream";
+        response.SendChunked = true;
+        var moved = Channel.CreateUnbounded<(string Control, double Value)>();
+        void Tell(string control, double value) => moved.Writer.TryWrite((control, value));
+        _studio.Touched += Tell;
+        try
+        {
+            await Write(_studio.Hands() ?? []);
+            while (true)
+            {
+                using var quiet = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                quiet.CancelAfter(5000);
+                Dictionary<string, double> all = [];
+                try { await moved.Reader.WaitToReadAsync(quiet.Token); }
+                catch (OperationCanceledException) when (!_stop.IsCancellationRequested) { } // the empty line finds out if the page is still there
+                while (moved.Reader.TryRead(out var next))
+                {
+                    if (all.ContainsKey(next.Control) && next.Value is 0 or 1) { await Write(all); all = []; } // a short press must not get lost
+                    all[next.Control] = next.Value;
+                }
+                await Write(all);
+            }
+        }
+        finally { _studio.Touched -= Tell; }
+
+        async Task Write(Dictionary<string, double> hands)
+        {
+            await response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes($"data: {JsonSerializer.Serialize(hands, Web)}\n\n"), _stop.Token);
+            await response.OutputStream.FlushAsync(_stop.Token);
         }
     }
 

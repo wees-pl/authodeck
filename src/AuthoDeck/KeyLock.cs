@@ -14,7 +14,12 @@ public static class KeyLock
     /// <param name="source">The place in the track, in seconds, for each moment of the result.</param>
     /// <param name="grid">The beats of the track.</param>
     /// <param name="pitch">Plays everything higher or lower by this factor, still at the same tempo.</param>
-    public static (float[] Left, float[] Right) Render(TrackAudio audio, int frames, Func<double, double> source, BeatGrid grid, double pitch = 1)
+    public static (float[] Left, float[] Right) Render(TrackAudio audio, int frames, Func<double, double> source, BeatGrid grid, double pitch = 1) =>
+        Render(audio, frames, source, seconds => (seconds - grid.FirstBeat) * grid.Bpm / 60, pitch);
+
+    /// <param name="beats">Goes past a whole number at every place, in seconds, that has to be back within 3 ms.</param>
+    /// <param name="stay">Go on with the same piece for as long as it is within reach. For a source that keeps its hits at their own speed.</param>
+    public static (float[] Left, float[] Right) Render(TrackAudio audio, int frames, Func<double, double> source, Func<double, double> beats, double pitch = 1, bool stay = false)
     {
         const int rate = DeckMixer.SampleRate;
         double step = (double)audio.SampleRate / rate * pitch;
@@ -31,8 +36,8 @@ public static class KeyLock
             if (!double.IsNaN(previous))
             {
                 // Does a beat fall where this piece is the loudest one? Then it may hardly move.
-                double a = (lastNominal / audio.SampleRate + 1.5 * Hop / rate - grid.FirstBeat) * grid.Bpm / 60;
-                double b = (seconds + 1.5 * Hop / rate - grid.FirstBeat) * grid.Bpm / 60;
+                double a = beats(lastNominal / audio.SampleRate + 1.5 * Hop / rate);
+                double b = beats(seconds + 1.5 * Hop / rate);
                 shift = BestShift(previous + Hop * step, nominal, Math.Floor(b) != Math.Floor(a) ? OnBeat : Reach);
             }
             var start = nominal + shift * step;
@@ -68,6 +73,7 @@ public static class KeyLock
             }
             // The exact continuation is perfect whenever it is within reach.
             var exact = (continuation - nominal) / step;
+            if (stay && Math.Abs(exact) <= reach) return exact;
             return Math.Abs(exact) <= reach && Math.Abs(exact - shift) <= Coarse ? exact : shift;
         }
 

@@ -62,8 +62,8 @@ fieldset{border:0;margin:0;padding:0}legend,.line label{padding:0;font-weight:55
 
 #add{padding:20px 18px 30px 20px;display:grid;gap:8px}#add label{font-weight:550}
 #words{background:var(--raised);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 12px;user-select:text;-webkit-user-select:text;width:100%}
-#found button{width:100%;text-align:left;padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}#found button:hover:enabled{background:var(--raised)}
-#found b,#found small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#found b{font-weight:550}#found>p{color:var(--soft);font-size:13px;padding:6px 0}
+#found li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px}#found li>button:first-child{text-align:left;padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}#found li>button:first-child:hover:enabled{background:var(--raised)}
+#found b,#found small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#found b{font-weight:550}#found p{color:var(--soft);font-size:13px;padding:6px 0}
 
 .main{border-radius:6px}#bar .main{min-height:34px;font-size:15px}#waits{color:var(--soft);font-size:13px}#bar>button{white-space:nowrap}
 body.ambient{grid-template-columns:0 minmax(0,1fr)}body.ambient #side{visibility:hidden}body.ambient #deck{border-radius:0}body.ambient #bar .out,body.resting :is(#new,#usage){display:none}#waits{white-space:nowrap}
@@ -78,3 +78,19 @@ table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:500;col
 #songs2 .joint .heart svg{position:static;width:18px;height:18px}#songs2 .heart path{stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .heart[aria-pressed=true]{color:var(--ink)}#songs2 .heart[aria-pressed=true] path{fill:currentColor}.heart.pop svg{animation:pop .32s ease-out}@keyframes pop{35%{transform:scale(1.4)}70%{transform:scale(.9)}}
 @media(prefers-reduced-motion:reduce){.heart.pop svg{animation:none}}
+/* Guide mode */
+#lesson{padding:4px 18px 28px 20px;display:grid;gap:16px;align-content:start}#leave{justify-self:start}#lsongs{color:var(--soft);margin-top:4px}
+.choice{display:flex;background:var(--raised);border-radius:6px;padding:3px;gap:2px}.choice button{min-height:30px;border-radius:4px;color:var(--soft)}.choice button:hover{color:var(--ink)}.choice [aria-pressed=true]{background:var(--slate);color:var(--ink);font-weight:600}
+#lesson>.line{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.strong{font-weight:650;background:var(--ink)!important;color:var(--ground)}
+#hands{display:grid;gap:8px;font-size:14px;color:var(--soft)}#total{color:var(--ink);font-size:20px;font-weight:650}#total:empty{display:none}
+#setup{display:grid;gap:6px;font-size:14px}#setup li{color:var(--soft)}
+#steps{display:grid;gap:4px}#steps li{position:relative;display:grid;gap:6px;padding:0 12px 0 44px;margin:0 -12px;border-radius:6px}
+#steps button{text-align:left;padding:10px 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;line-height:1.35;color:var(--soft)}#steps button:hover,#steps [aria-current=true] button{color:var(--ink)}#steps strong{font-weight:650;color:var(--ink);white-space:nowrap}
+#steps .number{position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);font-size:12px;font-weight:650;line-height:18px;text-align:center}
+#steps [aria-current=true]{background:var(--raised)}#steps [aria-current=true] .number{background:var(--ink);border-color:var(--ink);color:var(--ground)}#steps [aria-current=true] .says{font-weight:600}
+#steps .how{display:none;gap:6px;font-size:14px;padding-bottom:12px}#steps [aria-current=true] .how{display:grid}.why{color:var(--soft)}
+.advice{font-size:14px;color:var(--soft);padding-bottom:10px}.waits{font-size:14px;font-weight:650;padding-bottom:12px}
+.guiding #bar :is(#showset,#addsong){display:none}
+/* The song in the headphones. */
+#found li>.quiet{font-size:13px;min-width:66px}#found li[data-on=true]{background:var(--raised);border-radius:6px;padding-right:8px;margin:2px 0}#found li>:is(p,.place){grid-column:1/-1;padding:0 2px 9px 10px}.place{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.place input{width:100%;margin:0;accent-color:var(--ink)}.place small{font-variant-numeric:tabular-nums}
+#found li>button>span>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}#found li>button>small{white-space:pre-line;text-align:right}

@@ -9,7 +9,7 @@ export function controlName(id, label = id) {
   if (!side) return id === 'fx.channel' ? 'Beat FX channel switch' : label;
   return `${side === 'ch' ? 'Channel' : 'Deck'} ${n} ${(side === 'ch' ? EQ : DECK)[what] ?? label}`;
 }
-function place(id, v) {
+export function place(id, v) {
   if (id === 'fx.channel') return near(v, 0) ? 'channel 1' : near(v, .5) ? 'channel 2' : 'both channels';
   if (id === 'crossfader') return near(v, 0) ? 'left' : near(v, 1) ? 'right' : near(v, .5) ? 'middle' : pc(v);
   if (near(v, .5) && /eq_|cfx|trim|tempo/.test(id)) return 'middle';

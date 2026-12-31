@@ -41,6 +41,17 @@
     <ol id="songs2"></ol>
     <div id="add"><div class="line"><label for="words">Add a song</label><select id="where" aria-label="Where the song goes"><option value="end">At the end</option><option value="next">As the next song</option></select></div><input id="words" type="search" placeholder="Title or artist on Audius" autocomplete="off" spellcheck="false"><ul id="found"></ul></div>
   </section>
+
+  <section id="lesson" hidden aria-label="Guide">
+    <button id="leave" class="quiet">Back to the set</button>
+    <div><h1 id="ltitle"></h1><p id="lsongs"></p></div>
+    <p id="lsays" class="hint"></p>
+    <div class="line"><div id="speeds" class="choice" role="group" aria-label="Speed"></div></div>
+    <label class="check"><input id="stops" type="checkbox"><span>Stop before each step<small id="stopshint"></small></span></label>
+    <div id="hands"><p id="who"></p><button id="handback" class="quiet" hidden>Let the deck do it</button><p id="total" role="status"></p></div>
+    <div id="setup" hidden><h2></h2><ul></ul></div>
+    <ol id="steps"></ol>
+  </section>
 </aside>
 <iframe id="deck" src="/deck" title="3D deck"></iframe>
 <dialog id="used"><h1>What was used</h1>

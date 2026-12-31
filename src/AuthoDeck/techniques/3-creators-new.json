@@ -199,6 +199,7 @@
     "after": 0,
     "says": "The voice goes through the filter, into a loop and ends in a spinback. (Creator idea: Barbra Streisand after S&M.)",
     "needs": [
+      { "what": "sound", "track": "old", "from": -34, "to": -33, "weight": 8 },
       { "what": "bass", "track": "old", "from": -64, "to": -36, "weight": 4 },
       { "what": "voice", "track": "old", "from": -38, "to": -32, "min": 0.5, "weight": 5 },
       { "what": "voice", "track": "new", "from": -32, "to": 0, "max": 0, "weight": 4 },
@@ -230,6 +231,7 @@
     "after": 0,
     "says": "The old track is spun back into its own echo, and the new one starts at its own tempo. (Creator idea: Gypsy Woman after Juice.)",
     "needs": [
+      { "what": "sound", "track": "old", "from": -3, "to": -1, "weight": 8 },
       { "what": "bass", "track": "old", "from": -32, "to": 0, "weight": 4 },
       { "what": "energy", "track": "new", "weight": 1 }
     ],
@@ -252,6 +254,7 @@
     "after": 0,
     "says": "The old track slows to a stop like a record, and the new one starts at its own tempo. (Creator idea: Got To Be Real after Dont Stop.)",
     "needs": [
+      { "what": "sound", "track": "old", "from": -2, "to": 0, "weight": 8 },
       { "what": "bass", "track": "old", "from": -32, "to": -2, "weight": 4 },
       { "what": "energy", "track": "new", "weight": 1 },
       { "what": "lift", "track": "new", "weight": 2 }

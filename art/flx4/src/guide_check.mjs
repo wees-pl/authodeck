@@ -1,0 +1,22 @@
+// Checks guide mode in the running desktop app: node src/guide_check.mjs [outdir] [place]
+import { chromium } from 'playwright-core'; import fs from 'fs';
+const [out = '/tmp', place = '5'] = process.argv.slice(2), base = 'http://localhost:5190/';
+const exe = ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium/chrome-linux/chrome', ...fs.readdirSync('/opt/pw-browsers').flatMap((d) => [`/opt/pw-browsers/${d}/chrome-linux/chrome`, `/opt/pw-browsers/${d}/chrome-linux64/chrome`])].find((f) => fs.existsSync(f));
+const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => (m.type() === 'error' || m.text().startsWith('POST')) && console.log('[page]', m.text()));
+await p.addInitScript(() => { window.__manual = true; if (window === top) { new EventSource('/app/events').onmessage = (e) => { window.state = JSON.parse(e.data); }; window.post = (a, d) => fetch(a, { method: 'POST', body: JSON.stringify(d) }).then(async (r) => { if (!r.ok) console.log('POST', a, r.status, await r.text()); }); } });
+await p.goto(base); const f = () => p.frames().find((x) => x.url().includes('/deck'));
+for (let i = 0; i < 60 && !(f() && await f().evaluate(() => !!window.live?.score).catch(() => 0)); i++) await p.waitForTimeout(500);
+await f().evaluate(() => { const r = live.room.renderer, o = r.render; r.render = function (...a) { if (window.draw) o.apply(r, a); }; let l = performance.now(); setInterval(() => { const n = performance.now(); step((n - l) / 1000); l = n; }, 16); });
+const snap = async (n) => { await f().evaluate(() => { window.draw = true; live.room.redraw(); step(0); window.draw = false; }); await p.screenshot({ path: `${out}/${n}.png` }); };
+const state = () => p.evaluate(() => { const l = state.lesson; return l && { speed: l.speed, stops: l.stops, practise: l.practise, waiting: l.waiting, steps: l.steps.map((s) => [s.beat, s.says, s.result?.score ?? null]) }; });
+const beat = () => f().evaluate(() => +live.beat.toFixed(2)), post = (a, d = {}) => p.evaluate(([a, d]) => post('/app/' + a, d), [a, d]);
+await snap('0-set'); let t = Date.now(); await post('learn', { place: +place });
+await p.waitForFunction(() => state.lesson && !document.getElementById('lesson').hidden, null, { timeout: 60000 }); console.log('ready after', Date.now() - t, 'ms', JSON.stringify(await state()));
+await p.waitForTimeout(1500); await snap('1-lesson'); console.log('panel:', (await p.innerText('#lesson')).slice(0, 900));
+const press = () => p.evaluate(() => post(state.pause?.x ? '' : '/play', {}));
+await p.keyboard.press('Space'); await p.waitForTimeout(1000); const a = await beat(); await p.waitForTimeout(4000); const c = await beat(); console.log('beats in 4 s at 50 %', (c - a).toFixed(2));
+await p.waitForTimeout(3000); await snap('2-playing'); console.log('beat', await beat(), JSON.stringify(await state()).slice(0, 120));
+await post('lesson-speed', { speed: 1 }); await p.waitForTimeout(1200); const d = await beat(); await p.waitForTimeout(3000); console.log('beats in 3 s at 100 %', (await beat() - d).toFixed(2));
+await post('lesson-stops', { on: true }); await post('lesson-step', { step: 1 }); await p.waitForTimeout(6000); console.log('stops', JSON.stringify(await state()).slice(0, 90), await beat()); await snap('3-stopped');
+await b.close();

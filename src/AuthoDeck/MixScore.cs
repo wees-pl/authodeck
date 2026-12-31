@@ -8,11 +8,13 @@ namespace AuthoDeck;
 /// <param name="Ends">For LOOP IN with a loop that was saved earlier: the beat where the track would be just after the loop. Without it, the loop starts where the track is.</param>
 /// <param name="Cue">For a pad: the saved place it jumps to, as the beat where the track would be there. For the first move of a scratch: the place where the hand holds the record.</param>
 /// <param name="Semitones">For a pad in KEYBOARD mode: how much higher or lower the saved sound plays. It has the voice only, and stops when the pad is let go.</param>
+/// <param name="Voice">For a scratch: the hand moves a word, so the voice is loud and its music far back.</param>
 public sealed record Move(string Control, double Beat, double Length, double From, double To, string Say,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Beats = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Ends = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Cue = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Semitones = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Semitones = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Voice = false)
 {
     [JsonIgnore] public bool IsStroke => Control.EndsWith(".jog") && Beats is not null;
     [JsonIgnore] public bool IsCue => Control.Contains(".pad") && Cue is not null;

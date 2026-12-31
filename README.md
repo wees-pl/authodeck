@@ -17,8 +17,9 @@
 - **Plays with words:** where two songs share a phrase, the new one can sing what the old one was about to sing
 - **Lets you choose:** hear up to three versions of a transition in your headphones first
 - **Shows the work** on a 3D Pioneer DDJ-FLX4, as moves a person could copy
+- **Teaches the moves:** open a transition, press "Show me how", and make the same moves with keys or the mouse. A real DDJ-FLX4 should work too, but nobody has tried it yet
 
-It is an early prototype: a desktop app, and a terminal program with more options. A guide mode for learning the tricks comes later.
+It is an early prototype: a desktop app, and a terminal program with more options.
 
 ## Run it
 
@@ -31,9 +32,11 @@ cd authodeck/src/AuthoDeckApp
 open AuthoDeck.app
 ```
 
-That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, and save it. Press the heart on a transition you like, and it can come back when those two songs meet again. Warmup plays while a set is being made, and Background fills a break.
+That is the [desktop app](src/AuthoDeckApp/README.md): build a set, hear other versions of a transition, and save it. Press the heart on a transition you like, and it can come back when those two songs meet again. Warmup plays while a set is being made, and Background fills a break. **Show me how** turns a transition into a lesson, slower if you want.
 
 ![The desktop app with a set and the 3D deck. The song names in the picture are made up](docs/img/app.webp)
+
+![A lesson in the app: the steps on the left, marks on the knobs, and cards with the keys to hold](docs/img/lesson.webp)
 
 The terminal program finds a pop and a house song that fit, plays them and opens the deck:
 
@@ -75,7 +78,7 @@ flowchart LR
 | Folder | What is in it |
 |---|---|
 | `src/AuthoDeck` | The engine and the terminal program: listening, planning, mixing and playing |
-| `src/AuthoDeckApp` | The desktop app: its window, saved sets, liked transitions, Warmup and Background |
+| `src/AuthoDeckApp` | The desktop app: its window, saved sets, liked transitions, lessons, Warmup and Background |
 | `art/flx4` | The 3D deck: a Python list of 77 controls, the Blender script and the three.js viewer |
 | `tests` | `dotnet run --project tests/AuthoDeck.Checks` and `node tests/fit.mjs` |
 | `docs` | The web page |
